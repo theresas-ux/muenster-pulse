@@ -2,7 +2,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { useDay } from '../components/Layout';
 import { Card, Badge, KPI, Tip, axisProps, Table, Th, Td } from '../components/ui';
 import { TimelineChart } from '../components/charts';
-import { byDate, days, related, fmt, corrWithPed, bestLag, lagCorr, mean, WD_ORDER, WD_SHORT } from '../lib/data';
+import { range, fmtDate, byDate, days, related, fmt, corrWithPed, bestLag, lagCorr, mean, WD_ORDER, WD_SHORT } from '../lib/data';
 
 export default function TrendsDetail() {
   const { day, setDay } = useDay();
@@ -45,7 +45,7 @@ export default function TrendsDetail() {
           </Card>
         ))}
       </div>
-      <p className="text-xs text-mute">Source: Google Trends, retrieved once for 10 Nov 2025 – 19 Jan 2026 in a single window (under 9 months, so daily values need no stitching). Values are relative (100 = peak in the period).</p>
+      <p className="text-xs text-mute">Source: Google Trends, retrieved once for {fmtDate(range.from)} – {fmtDate(range.to)} in a single window (under 9 months, so daily values need no stitching). Values are relative (100 = peak in the period).</p>
     </div>
   );
 }

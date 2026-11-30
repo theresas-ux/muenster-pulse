@@ -1,8 +1,11 @@
 // Combines real raw data (scripts/raw) with simulated channel data and events -> src/data/data.json
-// Run: node scripts/fetch-real.mjs "../04 Ludgeristr..csv"  (once)  then  node scripts/build-data.mjs
+// npm run build-data. Footfall comes only from data/raw/Ludgeristrasse.csv.gz. The period is taken from the CSV.
 import fs from 'node:fs';
+import { aggregateFootfall } from './footfall.mjs';
 const raw = (f) => JSON.parse(fs.readFileSync(new URL('./raw/' + f, import.meta.url)));
-const foot = raw('footfall.json');
+const csv = await aggregateFootfall();
+const foot = csv.days;
+if (csv.gaps.length) console.warn('Days without footfall data (excluded):', csv.gaps.join(', '));
 const w = raw('weather.json').daily;
 const tr = raw('trends.json').default.timelineData;
 const rel = raw('related.json').default.rankedList;
@@ -11,7 +14,7 @@ let seed = 20251110;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
 const gauss = () => { let u = 0; while (!u) u = rnd(); const v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 
-const events = [
+const ALL_EVENTS = [
   { id: 'xmas', name: 'Christmas markets', start: '2025-11-24', end: '2025-12-23', type: 'Christmas market', impact: 0.35, desc: 'Six Christmas markets in the old town (Lamberti, Giebelhüüskes, Aegidii, Kiepenkerl, Überwasser, Rathausinnenhof).' },
   { id: 'blackfriday', name: 'Black Friday', start: '2025-11-28', end: '2025-11-28', type: 'Retail', impact: 0.25, desc: 'Retail promotion day.' },
   { id: 'adv1', name: '1st Advent Sunday', start: '2025-11-30', end: '2025-11-30', type: 'Holiday', impact: 0.1, desc: 'Shops closed, Christmas markets open.' },
@@ -30,6 +33,8 @@ const events = [
   { id: 'ny', name: "New Year's Day", start: '2026-01-01', end: '2026-01-01', type: 'Public holiday', impact: -0.7, desc: 'Public holiday, shops closed.' },
   { id: 'sales', name: 'Post-Christmas shopping', start: '2025-12-27', end: '2026-01-03', type: 'Retail', impact: 0.1, desc: 'Gift-card redemption, returns and winter sales.' },
 ];
+const events = ALL_EVENTS.filter((e) => e.end >= csv.from && e.start <= csv.to)
+  .map((e) => ({ ...e, start: e.start < csv.from ? csv.from : e.start, end: e.end > csv.to ? csv.to : e.end }));
 const notInPeriod = [
   'Send: the autumn Send 2025 ended in October, before the data starts.',
   'Münster Marathon: held in September.',
@@ -54,7 +59,9 @@ const C = [
 const pedMean = dates.reduce((s, d) => s + foot[d].total, 0) / dates.length;
 const days = dates.map((d) => {
   const wi = w.time.indexOf(d);
+  if (wi < 0) throw new Error(`Weather missing for ${d}. Run npm run fetch-real.`);
   const t = tr.find((x) => new Date((+x.time + 7200) * 1000).toISOString().slice(0, 10) === d);
+  if (!t) throw new Error(`Google Trends missing for ${d}. Run npm run fetch-real.`);
   return {
     date: d, dow: dow(d), pedestrians: foot[d].total, hourly: foot[d].hourly, trends: t ? t.value[0] : null,
     temp: w.temperature_2m_mean[wi], tmax: w.temperature_2m_max[wi], tmin: w.temperature_2m_min[wi],
@@ -98,7 +105,8 @@ const samples = {
   reviews: ['"Beautiful markets, very crowded on Saturdays" (4/5)', '"Prinzipalmarkt is lovely, prices are high" (4/5)', '"Too crowded, could not move near Lamberti" (3/5)'],
 };
 const out = {
-  generated: new Date().toISOString(), range: { from: dates[0], to: dates.at(-1) },
+  generated: new Date().toISOString(), range: { from: dates[0], to: dates.at(-1) }, gaps: csv.gaps,
+  source: { file: 'data/raw/Ludgeristrasse.csv.gz', rows: csv.rows, header: csv.header },
   channels: C.map(([id, label]) => ({ id, label, topics: topics[id], samples: samples[id] })),
   events, notInPeriod, days,
   related: {

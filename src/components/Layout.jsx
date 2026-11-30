@@ -88,7 +88,7 @@ export default function Layout() {
                   <label className="flex items-center gap-2 text-sm text-mute">
                     <span className="sr-only">Selected day</span>
                     <input type="date" value={day} min={range.from} max={range.to}
-                      onChange={(e) => dates.includes(e.target.value) && setDay(e.target.value)}
+                      onChange={(e) => dates.includes(e.target.value) && setDay(e.target.value)} title="Only days with real footfall data can be selected"
                       className="h-9 rounded-lg border border-line bg-white px-3 text-sm text-ink tnum focus:outline-none focus:ring-2 focus:ring-men/40" />
                   </label>
                 )}

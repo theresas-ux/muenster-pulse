@@ -1,4 +1,4 @@
-import { channelStats, weather, weekdayMean, WEEKDAYS, eventEffect, fmt, fmtPct, lagCorr, bestLag, days, mean, byDate, channelById, corrWithPed } from './data';
+import { events, isHoliday, fmtDate, channelStats, weather, weekdayMean, WEEKDAYS, eventEffect, fmt, fmtPct, lagCorr, bestLag, days, mean, byDate, channelById, corrWithPed } from './data';
 
 export const recommendations = (() => {
   const cs = channelStats().sort((a, b) => b.r - a.r);
@@ -9,10 +9,13 @@ export const recommendations = (() => {
   const weakest = wds[0], strongest = wds.at(-1);
   const rainPct = Math.abs(weather.rainEffect * 100);
   const coldBin = weather.bins[0];
-  const breakDays = days.filter((d) => d.date >= '2025-12-27' && d.date <= '2026-01-06' && ![0].includes(d.dow) && d.date !== '2026-01-01');
-  const lectureDays = days.filter((d) => d.date >= '2026-01-07' && d.dow !== 0);
+  const brk = events.find((e) => e.id === 'unibreak'), lec = events.find((e) => e.id === 'lectures');
+  const breakDays = brk ? days.filter((d) => d.date >= brk.start && d.date <= brk.end && d.dow !== 0 && !isHoliday(d.date)) : [];
+  const lectureDays = lec ? days.filter((d) => d.date >= lec.start && d.dow !== 0) : [];
   const breakVsLecture = mean(lectureDays.map((d) => d.pedestrians)) / mean(breakDays.map((d) => d.pedestrians)) - 1;
-  const xmasSat = byDate['2025-12-20']?.pedestrians, novSat = byDate['2025-11-15']?.pedestrians;
+  const sats = days.filter((d) => d.dow === 6);
+  const peakSat = sats.reduce((a, b) => (b.pedestrians > a.pedestrians ? b : a), sats[0]), firstSat = sats[0];
+  const xmasSat = peakSat?.pedestrians, novSat = firstSat?.pedestrians;
   const igR = corrWithPed('instagram'), tkR = corrWithPed('tiktok');
   const reviews = channelById.reviews;
 
@@ -34,7 +37,7 @@ export const recommendations = (() => {
       rec: `Move part of the content budget to ${top.label}, and track it as an early indicator in the weekly report.`,
       effect: 'Better reach per euro in the channel that best mirrors real visits.' },
     { id: 'students', title: 'Welcome-back offers for students after the break', channel: 'tiktok', priority: 'Medium',
-      basis: `Footfall in the first lecture days of January was ${fmtPct(breakVsLecture)} compared with the holiday weeks between Christmas and Epiphany.`,
+      basis: `Footfall on lecture days after the break was ${fmtPct(breakVsLecture)} compared with the lecture break.`,
       rec: 'Run a student welcome-back week with the University of Münster and the AStA (discount codes, TikTok/Instagram creators, campus flyers) at each semester start and after the Christmas break.',
       effect: 'More visits from 45,000+ students on otherwise quiet January weekdays.' },
     { id: 'events', title: 'Extend the Christmas market effect into the shops', channel: 'facebook', priority: 'Medium',
@@ -42,7 +45,7 @@ export const recommendations = (() => {
       rec: 'Link the market route to Ludgeristraße with signage and a joint "market and shop" voucher. Promote it on Facebook groups, where planning-related posts dominate.',
       effect: 'Convert market visitors into shoppers. Highest value on weekday evenings.' },
     { id: 'january', title: 'January campaign against the post-holiday dip', channel: 'news', priority: 'Medium',
-      basis: `Saturday footfall before Christmas reached ${fmt(xmasSat)} (20 Dec) vs. ${fmt(novSat)} on 15 Nov. January returns to below November levels.`,
+      basis: `The busiest Saturday reached ${fmt(xmasSat)} pedestrians (${fmtDate(peakSat.date)}) vs. ${fmt(novSat)} on the first Saturday of the period (${fmtDate(firstSat.date)}).`,
       rec: 'Plan a January theme (winter sales, culture weekend, "Münster light nights") with media partners. Book coverage at the start of January.',
       effect: 'Smooth the seasonal drop and keep the city centre in the news.' },
     { id: 'reviews', title: 'Answer reviews in peak weeks', channel: 'reviews', priority: 'Low',

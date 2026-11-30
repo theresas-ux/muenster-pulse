@@ -15,6 +15,8 @@ export const events = raw.events;
 export const notInPeriod = raw.notInPeriod;
 export const related = raw.related;
 export const range = raw.range;
+export const source = raw.source;
+export const gaps = raw.gaps || [];
 
 const HOLIDAY_IDS = ['xmas1', 'xmas2', 'ny', 'xmaseve', 'nye'];
 export const days = raw.days.map((d) => {
