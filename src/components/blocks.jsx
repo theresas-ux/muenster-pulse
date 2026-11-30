@@ -192,3 +192,20 @@ export function SortTable({ columns, rows, rowKey, onRowClick, initial }) {
     </div>
   );
 }
+
+// --- key takeaway box next to a chart -------------------------------------------------
+export const Takeaway = ({ children, title = 'Key takeaway' }) => (
+  <aside className="self-start border-l-2 border-ink pl-5">
+    <div className="mb-2 text-[13px] text-mute">{title}</div>
+    <div className="space-y-3 text-[16px] leading-snug tracking-[-0.01em]">{children}</div>
+  </aside>
+);
+// chart panel with a takeaway column (stacks below on small screens)
+export const ChartWithTakeaway = ({ title, source, right, children, takeaway, className }) => (
+  <Panel title={title} source={source} right={right} className={className}>
+    <div className="grid grid-cols-1 gap-8 xl:grid-cols-[1fr_300px]">
+      <div className="min-w-0">{children}</div>
+      <Takeaway>{takeaway}</Takeaway>
+    </div>
+  </Panel>
+);

@@ -46,7 +46,7 @@ export function eventStats(list) {
   };
 }
 
-export const matchLabel = (r) => (r == null || !Number.isFinite(r) ? 'not enough data' : r >= 0.7 ? 'moves closely with footfall' : r >= 0.4 ? 'partly moves with footfall' : r >= 0.15 ? 'hardly related' : 'no relation');
+export const matchLabel = (r) => (r == null || !Number.isFinite(r) ? 'not enough data' : r >= 0.7 ? 'moves closely with footfall' : r >= 0.4 ? 'partly moves with footfall' : r >= 0.15 ? 'is hardly related to footfall' : 'shows no relation to footfall');
 export function channelMatch(list) {
   const p = list.map(ped);
   return [{ id: 'trends', label: 'Google Trends', real: true }, ...channels].map((c) => {

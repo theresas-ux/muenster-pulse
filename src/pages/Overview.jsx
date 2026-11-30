@@ -1,7 +1,19 @@
 import { useApp } from '../lib/state';
-import { KpiCard, Panel, EmptyState } from '../components/blocks';
+import { KpiCard, Panel, EmptyState, ChartWithTakeaway } from '../components/blocks';
 import { MainChart, CalendarHeatmap, ShareBars, LocationMap } from '../components/charts';
-import { byDate, days, events, addDays, fmt, fmtK, fmtPct, fmtDate, weekdayAvgAll, WEEKDAYS, eventsOn, weatherKind, LOCATION, mean } from '../lib/data';
+import { weeks, byDate, days, events, addDays, fmt, fmtK, fmtPct, fmtDate, weekdayAvgAll, WEEKDAYS, eventsOn, weatherKind, LOCATION, mean } from '../lib/data';
+
+function footfallTakeaway({ single, day, list, agg }) {
+  const wks = weeks.filter((w) => w.days.length === 7).map((w) => ({ ...w, avg: mean(w.days.map((d) => d.pedestrians)) }));
+  const peakWeek = wks.reduce((a, b) => (b.avg > a.avg ? b : a)), firstWeek = wks[0], lastWeek = wks.at(-1);
+  const peak = days.reduce((a, b) => (b.pedestrians > a.pedestrians ? b : a));
+  const all = mean(days.map((d) => d.pedestrians));
+  const selAvg = agg.pedestrians / list.length, diff = selAvg / all - 1;
+  const selText = single
+    ? `The selected day (${fmtDate(day, { day: 'numeric', month: 'short' })}) is ${fmt(Math.abs(diff * 100))}% ${diff >= 0 ? 'above' : 'below'} the period average of ${fmtK(all)}.`
+    : `The selected period averages ${fmtK(selAvg)} per day, ${fmt(Math.abs(diff * 100))}% ${diff >= 0 ? 'above' : 'below'} the full-period average.`;
+  return { peakWeek, lastWeek, peak, rise: peakWeek.avg / firstWeek.avg - 1, fall: lastWeek.avg / peakWeek.avg - 1, selText };
+}
 
 function takeaways({ single, day, list, agg, prev }) {
   const out = [];
@@ -65,9 +77,15 @@ export default function Overview() {
           spark={spark('temp')} color="#A0A0A0" source="real" to="/insights" />
       </div>
 
-      <Panel title="Footfall over time" source="real" right={<span className="hidden text-sm text-mute sm:block">Click a day to select it · drag the handles below to zoom</span>}>
+      <ChartWithTakeaway title="Footfall over time" source="real" right={<span className="hidden text-sm text-mute sm:block">Click a day to select it · drag the handles below to zoom</span>}
+        takeaway={(() => { const t = footfallTakeaway(app); return <>
+          <p>Footfall peaked in the <strong className="font-medium">week of {fmtDate(t.peakWeek.start, { day: 'numeric', month: 'short' })}</strong> with Ø {fmtK(t.peakWeek.avg)} per day, {fmt(Math.abs(t.rise * 100))}% {t.rise >= 0 ? 'above' : 'below'} the first week.</p>
+          <p>After Christmas it dropped back to Ø {fmtK(t.lastWeek.avg)} per day in the last week ({t.fall >= 0 ? '+' : '−'}{fmt(Math.abs(t.fall * 100))}% vs. the peak).</p>
+          <p>The busiest single day was {fmtDate(t.peak.date, { weekday: 'short', day: 'numeric', month: 'short' })} ({fmtK(t.peak.pedestrians)}).</p>
+          <p className="text-mute">{t.selText}</p>
+        </>; })()}>
         <MainChart height={320} />
-      </Panel>
+      </ChartWithTakeaway>
 
       <div className="grid grid-cols-1 gap-x-16 gap-y-20 xl:grid-cols-3">
         <Panel title="Daily footfall calendar" source="real" className="xl:col-span-2" right={<span className="text-xs text-mute">Click a day to select it</span>}>

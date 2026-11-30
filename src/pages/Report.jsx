@@ -3,9 +3,29 @@ import { Printer } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Tabs, TabsList, TabsTrigger, Popover, PopoverTrigger, PopoverContent, cn } from '../components/ui';
 import { CalendarPicker, triggerLight } from '../components/pickers';
-import { KpiCard, Panel, EmptyState, SortTable } from '../components/blocks';
-import { MainChart, ShareBars, HourHeatmap } from '../components/charts';
-import { days, weeks, aggregate, anomalies, events, fmt, fmtDate, fmtPct, WD_SHORT } from '../lib/data';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
+import { KpiCard, EmptyState, ChartWithTakeaway, TooltipCard, LegendRow, axisProps } from '../components/blocks';
+import { MainChart, ShareBars } from '../components/charts';
+import { days, weeks, aggregate, events, channels, CHANNEL_COLORS, fmt, fmtK, fmtDate, fmtShort, mean, WEEKDAYS } from '../lib/data';
+import { channelMatch, matchLabel, unusualDays, rainStats } from '../lib/analysis';
+
+const pctTxt = (v) => (v == null || !Number.isFinite(v) ? '–' : `${v >= 0 ? '+' : '−'}${fmt(Math.abs(v * 100))}%`);
+
+function MatchBars({ match }) {
+  return (
+    <div className="space-y-2.5">
+      {match.map((m) => (
+        <div key={m.id} className="grid grid-cols-[130px_1fr_40px] items-center gap-3 text-sm sm:grid-cols-[150px_1fr_40px_180px]">
+          <span className="truncate">{m.label}{m.real ? '' : ' *'}</span>
+          <span className="relative h-2 rounded-full bg-soft"><span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${m.score ?? 0}%`, background: m.real ? 'var(--trend)' : CHANNEL_COLORS[m.id] }} /></span>
+          <span className="text-right tnum">{m.score ?? '–'}</span>
+          <span className="hidden text-mute sm:block">{matchLabel(m.r)}</span>
+        </div>
+      ))}
+      <p className="pt-2 text-xs text-mute">Match score 0–100: how closely the daily values rise and fall with footfall. * simulated channel</p>
+    </div>
+  );
+}
 
 // ---- reporting periods, derived from the data (works automatically when more data is added)
 const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -67,7 +87,14 @@ export default function Report() {
   const unit = { week: 'week', month: 'month', year: 'year' }[type];
   const A = aggregate(w.days), P = prev ? aggregate(prev.days) : null;
   const d = (k) => (P ? A[k] / A.n / (P[k] / P.n) - 1 : null);
-  const an = anomalies.filter((a) => a.date >= w.start && a.date <= w.end);
+  const L = w.days;
+  const odd = unusualDays(L), rain = rainStats(L), match = channelMatch(L), scored = match.filter((m) => m.score != null);
+  const busiest = L.reduce((a, b) => (b.pedestrians > a.pedestrians ? b : a)), quietest = L.reduce((a, b) => (b.pedestrians < a.pedestrians ? b : a));
+  const aP = mean(L.map((x) => x.pedestrians)), aM = mean(L.map((x) => x.mentions)), aT = mean(L.map((x) => x.trends));
+  const both = L.map((x) => ({ date: x.date, p: (x.pedestrians / aP) * 100, m: (x.mentions / aM) * 100, t: (x.trends / aT) * 100 }));
+  const shares = channels.map((c) => ({ ...c, share: A.channels[c.id] / A.mentions, chg: P ? A.channels[c.id] / A.n / (P.channels[c.id] / P.n) - 1 : null })).sort((a, b) => b.share - a.share);
+  const mover = P ? [...shares].sort((a, b) => b.chg - a.chg)[0] : null;
+  const dP = d('pedestrians'), dM = d('mentions');
   const ev = events.filter((e) => !(e.end < w.start || e.start > w.end));
   const top3 = [...recommendations].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]).slice(0, 3);
   const exportPdf = () => {
@@ -102,21 +129,59 @@ export default function Report() {
         <KpiCard label="Google search interest (Ø)" value={A.trends} format={(v) => fmt(v, 1)} delta={P ? A.trends / P.trends - 1 : null} deltaLabel={`vs. previous ${unit}`} source="real" />
         <KpiCard label="Weather (Ø)" value={A.temp} format={(v) => fmt(v, 1)} unit="°C" sub={`${fmt(A.precip, 1)} mm · ${A.rainyDays} rainy days · ${fmt(A.sun, 1)} h sun`} source="real" />
       </div>
-      <Panel title="Daily development" source="mixed"><MainChart data={w.days} height={240} defaultOn={['mentions', 'trends', 'events']} brush={false} showToggles={false} /></Panel>
-      <div className="grid grid-cols-1 gap-x-16 gap-y-16 xl:grid-cols-2">
-        <Panel title={`Share of mentions (${unit})`} source="sim"><ShareBars totals={A.channels} /></Panel>
-        <Panel title="Events and anomalies">
-          <div className="mb-1 text-xs font-medium text-mute">Events</div>
-          {ev.length ? <ul className="mb-4 space-y-1">{ev.map((e) => <li key={e.id} className="flex gap-2 text-sm"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-evt" />{e.name}</li>)}</ul> : <EmptyState>No events in this {unit}.</EmptyState>}
-          <div className="mb-1 text-xs font-medium text-mute">Anomaly days (more than 2 standard deviations)</div>
-          {an.length ? <SortTable rowKey={(a) => a.date} rows={an} columns={[
-            { key: 'date', label: 'Day', render: (a) => `${WD_SHORT[a.dow]} ${fmtDate(a.date, { day: 'numeric', month: 'short' })}` },
-            { key: 'dev', label: 'Deviation', right: true, render: (a) => <span className={a.z > 0 ? 'text-up' : 'text-down'}>{fmtPct(a.pedestrians / a.exp - 1)}</span> },
-            { key: 'explanation', label: 'Explanation' },
-          ]} /> : <EmptyState>No anomaly days in this {unit}.</EmptyState>}
-        </Panel>
-      </div>
-      <Panel title={`Hourly pattern this ${unit}`} source="real"><HourHeatmap list={w.days} /></Panel>
+      <ChartWithTakeaway title="Daily development" source="mixed" takeaway={<>
+        <p>Busiest day: <strong className="font-medium">{fmtDate(busiest.date, { weekday: 'long', day: 'numeric', month: 'short' })}</strong> with {fmtK(busiest.pedestrians)} pedestrians. Quietest: {fmtDate(quietest.date, { weekday: 'short', day: 'numeric', month: 'short' })} ({fmtK(quietest.pedestrians)}).</p>
+        {dP != null && <p>Footfall per day was {pctTxt(dP)} vs. the previous {unit}; mentions changed {pctTxt(dM)}.</p>}
+        {rain.effect != null && <p className="text-mute">Rainy days in this {unit} had {fmt(Math.abs(rain.effect * 100))}% {rain.effect < 0 ? 'fewer' : 'more'} pedestrians than dry days.</p>}
+      </>}>
+        <MainChart data={L} height={240} defaultOn={['mentions', 'trends', 'events']} brush={false} showToggles={false} />
+      </ChartWithTakeaway>
+
+      <ChartWithTakeaway title="Footfall and online attention, side by side" source="mixed" takeaway={L.length >= 7 && scored.length ? <>
+        <p>Online attention {scored[0].score >= 70 ? 'moved closely' : scored[0].score >= 40 ? 'partly moved' : 'hardly moved'} with footfall in this {unit}: the best match was <strong className="font-medium">{scored[0].label}</strong> ({scored[0].score} of 100).</p>
+        {dP != null && dM != null && <p>{Math.sign(dP) === Math.sign(dM) ? `Footfall and mentions went in the same direction (${pctTxt(dP)} and ${pctTxt(dM)}).` : `Footfall (${pctTxt(dP)}) and mentions (${pctTxt(dM)}) went in opposite directions.`}</p>}
+        <p className="text-mute">The key message of Münster Pulse: when the city centre is busy, people also talk and search more about Münster.</p>
+      </> : <p>Too few days for this comparison.</p>}>
+        <LegendRow items={[{ label: 'Pedestrians', color: 'var(--ped)' }, { label: 'Mentions (simulated)', color: 'var(--men)', dashed: true }, { label: 'Google search interest', color: 'var(--trend)' }]} />
+        <div className="mt-3 h-60">
+          <ResponsiveContainer>
+            <LineChart data={both} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} /><XAxis dataKey="date" tickFormatter={fmtShort} {...axisProps} minTickGap={24} /><YAxis {...axisProps} width={40} />
+              <ReferenceLine y={100} stroke="var(--axis)" strokeDasharray="3 3" />
+              <Tooltip content={({ active, payload, label }) => active && payload?.length ? <TooltipCard title={fmtDate(label, { weekday: 'short', day: 'numeric', month: 'short' })} rows={payload.map((p) => ({ label: p.name, color: p.stroke, value: `${fmt(p.value)}% of avg.` }))} /> : null} />
+              <Line dataKey="p" name="Pedestrians" stroke="var(--ped)" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line dataKey="m" name="Mentions" stroke="var(--men)" strokeWidth={1.5} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+              <Line dataKey="t" name="Search interest" stroke="var(--trend)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <p className="mt-2 text-sm text-mute">Each line as % of its own average in this {unit} (dashed line = 100%), so all three fit on one scale.</p>
+      </ChartWithTakeaway>
+
+      <ChartWithTakeaway title="Which channels follow footfall?" source="mixed" takeaway={L.length >= 7 && scored.length ? <>
+        <p><strong className="font-medium">{scored[0].label}</strong> {matchLabel(scored[0].r)} ({scored[0].score} of 100).</p>
+        <p>{scored.at(-1).label} {matchLabel(scored.at(-1).r)} ({scored.at(-1).score} of 100).</p>
+        <p className="text-mute">Channels with a high score are good indicators of city-centre activity. A high score does not prove cause and effect.</p>
+      </> : <p>Too few days for this comparison.</p>}>
+        {L.length >= 7 ? <MatchBars match={match} /> : <EmptyState>Too few days for this comparison.</EmptyState>}
+      </ChartWithTakeaway>
+
+      <ChartWithTakeaway title={`Share of mentions (${unit})`} source="sim" takeaway={<>
+        <p><strong className="font-medium">{shares[0].label}</strong> had the largest share of mentions ({fmt(shares[0].share * 100, 1)}%), followed by {shares[1].label} ({fmt(shares[1].share * 100, 1)}%).</p>
+        {mover && <p>Strongest growth vs. the previous {unit}: {mover.label} ({pctTxt(mover.chg)} per day).</p>}
+      </>}>
+        <ShareBars totals={A.channels} />
+      </ChartWithTakeaway>
+
+      <ChartWithTakeaway title="Events and unusual days" takeaway={<>
+        <p>{ev.length ? `${ev.length} event${ev.length > 1 ? 's' : ''} in this ${unit}, e.g. ${ev[0].name}.` : `No events in this ${unit}.`}</p>
+        <p>{odd.length ? `${odd.length} unusual day${odd.length > 1 ? 's' : ''}: the biggest was ${fmtDate(odd[0].date, { weekday: 'short', day: 'numeric', month: 'short' })} (${pctTxt(odd[0].diff)} vs. a normal ${WEEKDAYS[odd[0].dow]}, ${odd[0].why}).` : 'No day stood out clearly from a normal day of the same weekday.'}</p>
+      </>}>
+        <div className="mb-1 text-xs text-mute">Events</div>
+        {ev.length ? <ul className="mb-6 divide-y divide-line border-y border-line">{ev.map((e) => <li key={e.id} className="flex gap-4 py-2 text-sm"><span className="w-28 shrink-0 text-mute tnum">{e.start === e.end ? fmtDate(e.start, { day: 'numeric', month: 'short' }) : `from ${fmtDate(e.start, { day: 'numeric', month: 'short' })}`}</span>{e.name}</li>)}</ul> : <EmptyState>No events in this {unit}.</EmptyState>}
+        <div className="mb-1 text-xs text-mute">Unusual days (compared with a normal day of the same weekday)</div>
+        {odd.length ? <ul className="divide-y divide-line border-y border-line">{odd.map((o) => <li key={o.date} className="grid grid-cols-[110px_90px_1fr] gap-3 py-2 text-sm"><span>{fmtDate(o.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span><span className={o.diff >= 0 ? 'text-up tnum' : 'text-down tnum'}>{pctTxt(o.diff)}</span><span className="text-mute">{o.why}</span></li>)}</ul> : <EmptyState>No unusual days in this {unit}.</EmptyState>}
+      </ChartWithTakeaway>
       <section className="print-break">
         <h3 className="mb-4 text-sm font-medium text-mute">Top 3 recommendations</h3>
         <div className="grid grid-cols-1 gap-x-16 gap-y-16 xl:grid-cols-3">{top3.map((r) => <RecCard key={r.id} r={r} compact />)}</div>

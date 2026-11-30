@@ -74,6 +74,30 @@ function NavPills({ onNav, vertical }) {
   );
 }
 
+function FilterBar() {
+  const { sel, setRange, compare, setCompare, list, prevLabel } = useApp();
+  const single = sel.from === sel.to;
+  return (
+    <div className="no-print sticky top-0 z-20 border-b border-line bg-page/90 backdrop-blur">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-5 py-3 sm:px-10">
+        <span className="text-sm text-mute">{single ? 'Day' : 'Period'}</span>
+        <CalendarPicker mode="range" value={sel} onChange={(r) => setRange(r.from, r.to)} presets={PRESETS} ariaLabel="Select date or period"
+          footer={<label className="mt-3 flex items-center justify-between gap-3 border-t border-line px-1 pt-3 text-[13px] text-ink">Compare to previous period <Switch checked={compare} onCheckedChange={setCompare} /></label>} />
+        <div className="flex flex-wrap gap-1">
+          {PRESETS.map((p) => { const [a, b] = p.range(), on = sel.from === a && sel.to === b; return (
+            <button key={p.id} type="button" onClick={() => setRange(a, b)} className={cn('h-8 rounded-md border px-3 text-[13px] transition-colors', on ? 'border-ink bg-ink text-page' : 'border-line text-mute hover:text-ink')}>{p.label}</button>
+          ); })}
+        </div>
+        <label className="ml-auto flex items-center gap-2 text-[13px] text-mute">
+          <Switch checked={compare} onCheckedChange={setCompare} aria-label="Compare to previous period" />
+          {compare ? `Changes shown ${prevLabel}` : 'Comparison off'}
+        </label>
+        <span className="sr-only">{list.length} days selected</span>
+      </div>
+    </div>
+  );
+}
+
 function HeaderDate() {
   const { sel, setRange, compare, setCompare } = useApp();
   const short = sel.from === sel.to ? fmtDate(sel.to, { day: 'numeric', month: 'short' }) : `${fmtDate(sel.from, { day: 'numeric', month: 'short' })}–${fmtDate(sel.to, { day: 'numeric', month: 'short' })}`;
@@ -132,7 +156,6 @@ export default function Layout() {
       <div className="no-print hidden min-w-0 flex-1 lg:block">{!hub && <NavPills />}</div>
       <div className="no-print ml-auto flex shrink-0 items-center gap-1.5">
         <SearchField dark inputRef={searchRef} onPickDate={setDay} className="hidden w-48 sm:block xl:w-56" />
-        {DATE_PAGES(pathname) && <HeaderDate />}
         <button type="button" onClick={() => setDark(!dark)} className={cn(pill, pillDark, 'hidden sm:inline-flex')} aria-label="Toggle dark mode">{dark ? 'Light' : 'Dark'}</button>
         <button type="button" onClick={() => setMobile(true)} className={cn(pill, pillDark, 'lg:hidden')} aria-label="Open menu">Menu</button>
       </div>
@@ -168,6 +191,7 @@ export default function Layout() {
           </SheetContent>
         </Sheet>
 
+        {!hub && DATE_PAGES(pathname) && <FilterBar />}
         {!hub && (
           <main className="print-reset mx-auto max-w-[1280px] px-5 py-12 sm:px-10">
             <div key={pathname} className="animate-in fade-in-0 duration-150">
