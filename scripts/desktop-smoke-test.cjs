@@ -32,6 +32,14 @@ app.whenReady().then(async () => {
     const img = await win.webContents.capturePage();
     fs.writeFileSync(path.join(OUT, (r === '/' ? 'start' : r.slice(1).replace(/\//g, '-')) + '.png'), img.toPNG());
   }
+  // screenshot of the map on the overview
+  win.setContentSize(1440, 3200);
+  await win.webContents.executeJavaScript(`location.hash = '#/overview'`);
+  await new Promise((res) => setTimeout(res, 3000));
+  const rect = await win.webContents.executeJavaScript(`(() => { const m = document.querySelector('[aria-label^="Map: counting point"]').closest('div'); const r = m.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }; })()`);
+  await new Promise((res) => setTimeout(res, 500));
+  const r2 = await win.webContents.executeJavaScript(`(() => { const r = document.querySelector('[aria-label^="Map: counting point"]').closest('div').getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) }; })()`);
+  fs.writeFileSync(path.join(OUT, 'map.png'), (await win.webContents.capturePage(r2)).toPNG());
   // photo actually loaded?
   const photoOk = await win.webContents.executeJavaScript(`new Promise((r) => { const i = new Image(); i.onload = () => r(i.naturalWidth); i.onerror = () => r(0); i.src = './prinzipalmarkt.jpg'; })`);
   console.log(JSON.stringify({ results, photoWidth: photoOk, errors: [...new Set(errors)].slice(0, 10) }, null, 1));

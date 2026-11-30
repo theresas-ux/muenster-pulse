@@ -34,4 +34,4 @@ npm run desktop:dist   # validate data, build, create installers in release/
 - `Muenster-Pulse-<version>-portable.exe`: runs without installation, e.g. from a USB stick
 
 The installers are not code-signed, so Windows SmartScreen shows a warning on first start ("More info" > "Run anyway").
-In the desktop app the map uses stored OpenStreetMap tiles (`public/map/`) and the report is saved as PDF via File > Export.
+In the desktop app the map is a vector drawing from OpenStreetMap data (`npm run build-map` creates `src/data/map-vector.json`) and the report is saved as PDF via File > Export.

@@ -354,19 +354,32 @@ export function MiniBars({ data, color, height = 56 }) {
 }
 
 // ---------------------------------------------------------------------------- location map
-// offline fallback: OpenStreetMap tiles stored in public/map (z16, 3x3 around the counting point)
-import TILES from '../../data/map-tiles.json';
+// offline map: vector drawing from OpenStreetMap data (scripts/build-map.mjs), no network needed
+import MAP from '../../data/map-vector.json';
 function StaticMap({ height }) {
-  const base = import.meta.env.BASE_URL;
-  const imgs = [];
-  for (let r = 0; r < TILES.rows; r++) for (let c = 0; c < TILES.cols; c++) imgs.push({ c, r, src: `${base}map/${TILES.z}_${TILES.x0 + c}_${TILES.y0 + r}.png` });
+  const z = 720, { x, y } = MAP.marker;
   return (
-    <div className="relative overflow-hidden rounded-md border border-line bg-soft" style={{ height }} role="img" aria-label={`Map: counting point ${LOCATION.name}`}>
-      <div className="absolute" style={{ width: TILES.cols * 256, height: TILES.rows * 256, left: `calc(50% - ${TILES.px}px)`, top: `calc(50% - ${TILES.py}px)` }}>
-        {imgs.map((t) => <img key={t.src} src={t.src} alt="" width={256} height={256} className="mp-tiles absolute" style={{ left: t.c * 256, top: t.r * 256 }} />)}
-      </div>
-      <span className="absolute left-1/2 top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-ped shadow" />
-      <span className="absolute bottom-1 right-1 rounded bg-white/85 px-1.5 text-[10px] text-[#444]">© OpenStreetMap contributors · offline map</span>
+    <div className="relative overflow-hidden rounded-md border border-line" style={{ height, background: 'rgb(var(--soft))' }}>
+      <svg viewBox={`${x - z / 2} ${y - z / 2} ${z} ${z}`} preserveAspectRatio="xMidYMid slice" className="h-full w-full" role="img" aria-label={`Map: counting point ${LOCATION.name}`}>
+        <path d={MAP.water} fill="#C9DCEB" />
+        <path d={MAP.buildings} fill="rgb(var(--line))" stroke="rgb(var(--page))" strokeWidth={0.6} />
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d={MAP.foot} stroke="rgb(var(--mute))" strokeOpacity={0.35} strokeWidth={1} strokeDasharray="2 2" />
+          <path d={MAP.minor} stroke="rgb(var(--page))" strokeWidth={6} />
+          <path d={MAP.minor} stroke="rgb(var(--mute))" strokeOpacity={0.25} strokeWidth={6} />
+          <path d={MAP.major} stroke="rgb(var(--page))" strokeWidth={9} />
+          <path d={MAP.major} stroke="rgb(var(--mute))" strokeOpacity={0.35} strokeWidth={9} />
+          <path d={MAP.focus} stroke="var(--ped)" strokeWidth={7} />
+        </g>
+        {MAP.labels.map((l) => (
+          <text key={l.name} x={l.x} y={l.y} transform={`rotate(${l.angle} ${l.x} ${l.y})`} textAnchor="middle" dy={-7}
+            fontSize={l.focus ? 15 : 11} fontWeight={l.focus ? 600 : 400} fill={l.focus ? 'var(--ped)' : 'rgb(var(--mute))'}
+            stroke="rgb(var(--page))" strokeWidth={3} paintOrder="stroke">{l.name}</text>
+        ))}
+        <circle cx={x} cy={y} r={13} fill="var(--ped)" fillOpacity={0.2} />
+        <circle cx={x} cy={y} r={7} fill="var(--ped)" stroke="#fff" strokeWidth={2.5} />
+      </svg>
+      <span className="absolute bottom-1 right-1 rounded bg-card/85 px-1.5 text-[10px] text-mute">© OpenStreetMap contributors</span>
     </div>
   );
 }
