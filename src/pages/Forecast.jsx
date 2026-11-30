@@ -1,68 +1,66 @@
 import { ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { AlertTriangle } from 'lucide-react';
-import { Card, Badge, axisProps, LegendTop, Table, Th, Td } from '../components/ui';
-import { days, forecast, fmt, fmtShort, fmtDate, COLORS, WEEKDAYS, weekdayMean, residStd } from '../lib/data';
+import { Panel, TooltipCard, LegendRow, WhatThisMeans, SortTable, axisProps } from '../components/blocks';
+import { Badge } from '../components/ui';
+import { days, forecast, fmt, fmtK, fmtShort, fmtDate, WEEKDAYS, weekdayMean } from '../lib/data';
 
 const FTip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
-  const p = payload[0].payload;
-  return (
-    <div className="bg-white border border-line rounded-lg shadow-sm px-3 py-2 text-xs">
-      <div className="font-medium mb-1">{fmtDate(label, { weekday: 'short', day: 'numeric', month: 'short' })}</div>
-      {p.actual != null && <div className="text-mute">Actual: <span className="text-ink font-medium tnum">{fmt(p.actual)}</span></div>}
-      {p.forecast != null && <div className="text-mute">Forecast: <span className="text-ink font-medium tnum">{fmt(p.forecast)}</span></div>}
-      {p.band && <div className="text-mute">95% range: <span className="tnum">{fmt(p.band[0])} – {fmt(p.band[1])}</span></div>}
-    </div>
-  );
+  const p = payload[0].payload, rows = [];
+  if (p.actual != null) rows.push({ label: 'Actual', color: 'var(--ped)', value: fmt(p.actual) });
+  if (p.forecast != null && p.actual == null) rows.push({ label: 'Forecast', color: 'var(--ped)', value: fmt(p.forecast) });
+  if (p.band && p.actual == null) rows.push({ label: '95% range', value: `${fmtK(p.band[0])} – ${fmtK(p.band[1])}` });
+  return <TooltipCard title={fmtDate(label, { weekday: 'long', day: 'numeric', month: 'short' })} rows={rows} />;
 };
 
 export default function Forecast() {
   const hist = days.slice(-21).map((d) => ({ date: d.date, actual: d.pedestrians }));
   const last = hist.at(-1);
-  const fc = forecast.points.map((p) => ({ date: p.date, forecast: p.forecast, band: [p.lo, p.hi] }));
-  const data = [...hist.slice(0, -1), { ...last, forecast: last.actual, band: [last.actual, last.actual] }, ...fc];
+  const data = [...hist.slice(0, -1), { ...last, forecast: last.actual, band: [last.actual, last.actual] }, ...forecast.points.map((p) => ({ date: p.date, forecast: p.forecast, band: [p.lo, p.hi] }))];
   const total = forecast.points.reduce((s, p) => s + p.forecast, 0);
+  const peak = forecast.points.reduce((a, b) => (b.forecast > a.forecast ? b : a));
   return (
     <div className="space-y-6">
-      <div className="flex gap-3 rounded-card border border-[#F1D9A0] bg-[#FDF8EC] px-4 py-3 text-sm text-[#5C4310]">
-        <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-        <p>This is a simple demo forecast. It uses the weekday average, the current seasonal level and known events. It does not include a weather forecast. Do not use it for planning decisions.</p>
+      <div className="flex gap-3 rounded-card border border-[#F1D9A0] bg-[#FDF8EC] px-5 py-3.5 text-sm text-[#5C4310] dark:border-[#5A4512] dark:bg-[#2A2210] dark:text-[#F0CD7A]">
+        <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+        <p>This is a simple demo forecast based on the weekday average, the current seasonal level and known events. It ignores the weather forecast. Do not use it for planning decisions.</p>
       </div>
-      <Card title={`Pedestrian forecast: ${fmtDate(forecast.points[0].date)} – ${fmtDate(forecast.points.at(-1).date)}`} badge={<span className="inline-flex items-center rounded-full border border-gray-300 px-2 py-0.5 text-[11px] font-medium text-mute">Model output</span>}>
-        <LegendTop items={[{ label: 'Actual pedestrians (real)', color: COLORS.ped }, { label: 'Forecast', color: COLORS.ped, dashed: true }, { label: '95% uncertainty range', color: '#CFE7E9', area: true }]} />
-        <div className="h-80">
+      <WhatThisMeans>Expect about {fmt(total)} pedestrians over the next 7 days, with {WEEKDAYS[peak.dow]} as the busiest day (~{fmtK(peak.forecast)}). The shaded band shows how uncertain this is.</WhatThisMeans>
+      <Panel title={`Pedestrian forecast: ${fmtDate(forecast.points[0].date)} – ${fmtDate(forecast.points.at(-1).date)}`} right={<Badge variant="mixed">Model output</Badge>}>
+        <LegendRow items={[{ label: 'Actual pedestrians (real)', color: 'var(--ped)' }, { label: 'Forecast', color: 'var(--ped)', dashed: true }, { label: '95% uncertainty range', color: 'color-mix(in srgb, var(--ped) 25%, transparent)', area: true }]} />
+        <div className="mt-3 h-80">
           <ResponsiveContainer>
-            <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <ComposedChart data={data} margin={{ top: 16, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid vertical={false} />
-              <XAxis dataKey="date" tickFormatter={fmtShort} {...axisProps} minTickGap={20} />
-              <YAxis {...axisProps} width={44} tickFormatter={(v) => `${Math.round(v / 1000)}k`} label={{ value: 'Pedestrians / day', angle: -90, position: 'insideLeft', style: { fontSize: 11, fill: COLORS.ped }, dx: 6, dy: 50 }} />
-              <ReferenceLine x={last.date} stroke="#9CA3AF" strokeDasharray="3 3" label={{ value: 'End of data', position: 'top', fontSize: 11, fill: '#6B7280' }} />
-              <Area dataKey="band" fill="#CFE7E9" stroke="none" isAnimationActive={false} />
-              <Line dataKey="actual" stroke={COLORS.ped} strokeWidth={2} dot={false} isAnimationActive={false} />
-              <Line dataKey="forecast" stroke={COLORS.ped} strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3 }} isAnimationActive={false} />
-              <Tooltip content={<FTip />} />
+              <XAxis dataKey="date" tickFormatter={fmtShort} {...axisProps} minTickGap={24} />
+              <YAxis {...axisProps} width={44} tickFormatter={fmtK} />
+              <ReferenceLine x={last.date} stroke="var(--axis)" strokeDasharray="3 3" label={{ value: 'End of data', position: 'top', fontSize: 11, fill: 'var(--axis)' }} />
+              <Area dataKey="band" fill="var(--ped)" fillOpacity={0.15} stroke="none" isAnimationActive={false} />
+              <Line dataKey="actual" stroke="var(--ped)" strokeWidth={2} dot={false} isAnimationActive={false} />
+              <Line dataKey="forecast" stroke="var(--ped)" strokeWidth={2} strokeDasharray="6 4" dot={{ r: 3 }} isAnimationActive={false} />
+              <Tooltip content={<FTip />} cursor={{ stroke: 'var(--axis)', strokeDasharray: '3 3' }} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-      </Card>
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <Card title="Daily forecast" pad={false} className="xl:col-span-2">
-          <Table>
-            <thead><tr><Th>Date</Th><Th right>Forecast</Th><Th right>Low (95%)</Th><Th right>High (95%)</Th><Th>Known events</Th></tr></thead>
-            <tbody>{forecast.points.map((p) => (
-              <tr key={p.date}><Td>{fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' })}</Td><Td right className="font-medium">{fmt(p.forecast)}</Td><Td right>{fmt(p.lo)}</Td><Td right>{fmt(p.hi)}</Td><Td className="text-mute">None</Td></tr>
-            ))}</tbody>
-          </Table>
-        </Card>
-        <Card title="How it works">
-          <ul className="space-y-2 text-sm text-mute list-disc pl-4">
+      </Panel>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <Panel title="Daily forecast" className="xl:col-span-2" bodyClass="px-3">
+          <SortTable rowKey={(p) => p.date} rows={forecast.points} columns={[
+            { key: 'date', label: 'Date', sort: (p) => p.date, render: (p) => fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }) },
+            { key: 'forecast', label: 'Forecast', right: true, sort: (p) => p.forecast, render: (p) => <span className="font-medium">{fmt(p.forecast)}</span> },
+            { key: 'lo', label: 'Low (95%)', right: true, render: (p) => fmt(p.lo) },
+            { key: 'hi', label: 'High (95%)', right: true, render: (p) => fmt(p.hi) },
+            { key: 'ev', label: 'Known events', render: () => <span className="text-mute">None</span> },
+          ]} />
+        </Panel>
+        <Panel title="How it works">
+          <ul className="list-disc space-y-2 pl-4 text-sm text-mute">
             <li>Weekday average without holidays, e.g. {WEEKDAYS[6]}: {fmt(weekdayMean[6])}.</li>
-            <li>Seasonal level from the last 14 days: {fmt(forecast.level * 100)}% of the period average. January is typically below the pre-Christmas weeks.</li>
+            <li>Seasonal level from the last 14 days: {fmt(forecast.level * 100)}% of the period average.</li>
             <li>No events are known for these 7 days, so there is no event adjustment.</li>
-            <li>Range: ±1.96 × residual standard deviation of the last 21 days ({fmt(forecast.std)}), widening with the forecast horizon.</li>
+            <li>Range: ±1.96 × residual standard deviation of the last 21 days ({fmt(forecast.std)}), widening with the horizon.</li>
           </ul>
-          <div className="mt-4 text-sm">7-day total: <strong className="tnum">{fmt(total)}</strong></div>
-        </Card>
+        </Panel>
       </div>
     </div>
   );

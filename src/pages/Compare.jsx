@@ -1,97 +1,86 @@
 import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Card, Badge, Select, Tip, axisProps, LegendTop, Table, Th, Td, Empty } from '../components/ui';
-import { days, dates, weeks, byDate, aggregate, channels, events, fmt, fmtPct, fmtDate, COLORS } from '../lib/data';
+import { CalendarDays } from 'lucide-react';
+import { Panel, ChartTip, LegendRow, EmptyState, WhatThisMeans, SortTable, axisProps } from '../components/blocks';
+import { SourceBadge, Tabs, TabsList, TabsTrigger } from '../components/ui';
+import { days, dates, weeks, byDate, aggregate, channels, events, fmt, fmtK, fmtPct, fmtDate } from '../lib/data';
 
 const evIn = (a, b) => events.filter((e) => !(e.end < a || e.start > b));
+const Sel = ({ label, value, onChange, options }) => (
+  <label className="flex items-center gap-2 text-sm text-mute">{label}
+    <select value={value} onChange={(e) => onChange(e.target.value)} className="h-9 rounded-lg border border-line bg-card px-3 text-sm text-ink">{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+  </label>
+);
 
 export default function Compare() {
   const [mode, setMode] = useState('day');
   const [a, setA] = useState(dates.at(-8));
   const [b, setB] = useState(dates.at(-1));
-  const [wa, setWa] = useState(String(weeks.length - 3));
-  const [wb, setWb] = useState(String(weeks.length - 2));
-
+  const [wa, setWa] = useState(String(Math.max(0, weeks.length - 3)));
+  const [wb, setWb] = useState(String(Math.max(0, weeks.length - 2)));
   const pick = (key) => {
-    if (mode === 'day') { const d = byDate[key]; return { label: fmtDate(key, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), agg: aggregate([d]), from: key, to: key }; }
+    if (mode === 'day') return { label: fmtDate(key, { weekday: 'short', day: 'numeric', month: 'short' }), agg: aggregate([byDate[key]]), from: key, to: key };
     const w = weeks[+key]; return { label: w.label, agg: aggregate(w.days), from: w.start, to: w.end };
   };
   const A = pick(mode === 'day' ? a : wa), B = pick(mode === 'day' ? b : wb);
-  const dayOpts = days.map((d) => ({ value: d.date, label: fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }));
-  const weekOpts = weeks.map((w, i) => ({ value: String(i), label: w.label }));
-  const avgNote = mode === 'week' ? ' (sum)' : '';
+  const sum = mode === 'week' ? ' (sum)' : '';
   const rows = [
-    ['Pedestrians' + avgNote, A.agg.pedestrians, B.agg.pedestrians, 0, 'Real'],
-    ['Total mentions' + avgNote, A.agg.mentions, B.agg.mentions, 0, 'Simulated'],
-    ['Google search interest (Ø)', A.agg.trends, B.agg.trends, 1, 'Real'],
-    ['Temperature (Ø °C)', A.agg.temp, B.agg.temp, 1, 'Real', true],
-    ['Precipitation (mm)', A.agg.precip, B.agg.precip, 1, 'Real', true],
-    ['Sunshine (h)', A.agg.sun, B.agg.sun, 1, 'Real', true],
-    ['Positive sentiment share', A.agg.sentiment.pos / A.agg.mentions * 100, B.agg.sentiment.pos / B.agg.mentions * 100, 1, 'Simulated', true],
-  ];
-  const chData = channels.map((c) => ({ label: c.label, A: A.agg.channels[c.id], B: B.agg.channels[c.id] }));
+    ['Pedestrians' + sum, A.agg.pedestrians, B.agg.pedestrians, 0, 'real'],
+    ['Total mentions' + sum, A.agg.mentions, B.agg.mentions, 0, 'sim'],
+    ['Google search interest (Ø)', A.agg.trends, B.agg.trends, 1, 'real'],
+    ['Temperature (Ø °C)', A.agg.temp, B.agg.temp, 1, 'real', true],
+    ['Precipitation (mm)', A.agg.precip, B.agg.precip, 1, 'real', true],
+    ['Sunshine (h)', A.agg.sun, B.agg.sun, 1, 'real', true],
+    ['Positive sentiment share (%)', (A.agg.sentiment.pos / A.agg.mentions) * 100, (B.agg.sentiment.pos / B.agg.mentions) * 100, 1, 'sim', true],
+  ].map(([k, x, y, dec, src, neutral]) => ({ k, x, y, dec, src, neutral, ch: x ? y / x - 1 : null }));
+  const ped = B.agg.pedestrians / A.agg.pedestrians - 1;
+  const dayOpts = [...days].reverse().map((d) => ({ value: d.date, label: fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }));
+  const weekOpts = weeks.map((w, i) => ({ value: String(i), label: w.label }));
 
   return (
     <div className="space-y-6">
-      <Card>
-        <div className="flex flex-wrap items-end gap-4">
-          <div className="inline-flex rounded-lg border border-line p-0.5" role="tablist">
-            {['day', 'week'].map((m) => (
-              <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
-                className={`h-8 px-4 rounded-md text-sm ${mode === m ? 'bg-navy text-white' : 'text-mute hover:text-ink'}`}>{m === 'day' ? 'Two days' : 'Two weeks'}</button>
-            ))}
-          </div>
-          {mode === 'day' ? (<>
-            <Select label="A" value={a} onChange={setA} options={dayOpts} />
-            <Select label="B" value={b} onChange={setB} options={dayOpts} />
-          </>) : (<>
-            <Select label="A" value={wa} onChange={setWa} options={weekOpts} />
-            <Select label="B" value={wb} onChange={setWb} options={weekOpts} />
-          </>)}
-        </div>
-      </Card>
-
-      <Card title="Key figures" pad={false}>
-        <Table>
-          <thead><tr><Th>Metric</Th><Th right>A · {A.label}</Th><Th right>B · {B.label}</Th><Th right>B vs. A</Th><Th>Source</Th></tr></thead>
-          <tbody>{rows.map(([k, x, y, dec, src, neutral]) => {
-            const ch = x ? y / x - 1 : null;
-            return (
-              <tr key={k}><Td className="font-medium">{k}</Td><Td right>{fmt(x, dec)}</Td><Td right>{fmt(y, dec)}</Td>
-                <Td right className={neutral ? 'text-mute' : ch >= 0 ? 'text-up' : 'text-down'}>{neutral ? fmt(y - x, dec) : fmtPct(ch, 1)}</Td>
-                <Td><Badge kind={src === 'Real' ? 'real' : 'sim'} /></Td></tr>
-            );
-          })}</tbody>
-        </Table>
-      </Card>
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <Card title="Mentions by channel" badge={<Badge kind="sim" />} className="xl:col-span-2">
-          <LegendTop items={[{ label: `A · ${A.label}`, color: '#9DB7EA', area: true }, { label: `B · ${B.label}`, color: COLORS.men, area: true }]} />
-          <div className="h-72">
+      <div className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-card px-5 py-4">
+        <Tabs value={mode} onValueChange={setMode}><TabsList><TabsTrigger value="day">Two days</TabsTrigger><TabsTrigger value="week">Two weeks</TabsTrigger></TabsList></Tabs>
+        {mode === 'day' ? <><Sel label="A" value={a} onChange={setA} options={dayOpts} /><Sel label="B" value={b} onChange={setB} options={dayOpts} /></>
+          : <><Sel label="A" value={wa} onChange={setWa} options={weekOpts} /><Sel label="B" value={wb} onChange={setWb} options={weekOpts} /></>}
+      </div>
+      <WhatThisMeans>B had {fmt(Math.abs(ped * 100))}% {ped >= 0 ? 'more' : 'fewer'} pedestrians than A. {B.agg.rainyDays !== A.agg.rainyDays ? `Rainy days: ${A.agg.rainyDays} (A) vs. ${B.agg.rainyDays} (B).` : ''}</WhatThisMeans>
+      <Panel title="Key figures" bodyClass="px-3">
+        <SortTable rowKey={(r) => r.k} rows={rows} columns={[
+          { key: 'k', label: 'Metric', render: (r) => <span className="font-medium">{r.k}</span> },
+          { key: 'x', label: `A · ${A.label}`, right: true, render: (r) => fmt(r.x, r.dec) },
+          { key: 'y', label: `B · ${B.label}`, right: true, render: (r) => fmt(r.y, r.dec) },
+          { key: 'ch', label: 'B vs. A', right: true, sort: (r) => r.ch ?? 0, render: (r) => <span className={r.neutral ? 'text-mute' : r.ch >= 0 ? 'text-up' : 'text-down'}>{r.neutral ? (r.y - r.x >= 0 ? '+' : '') + fmt(r.y - r.x, r.dec) : fmtPct(r.ch, 1)}</span> },
+          { key: 'src', label: 'Source', render: (r) => <SourceBadge kind={r.src} /> },
+        ]} />
+      </Panel>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <Panel title="Mentions by channel" source="sim" className="xl:col-span-2">
+          <LegendRow items={[{ label: `A · ${A.label}`, color: '#9DB7EA', area: true }, { label: `B · ${B.label}`, color: 'var(--men)', area: true }]} />
+          <div className="mt-3 h-72">
             <ResponsiveContainer>
-              <BarChart data={chData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <BarChart data={channels.map((c) => ({ label: c.label, A: A.agg.channels[c.id], B: B.agg.channels[c.id] }))} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="label" {...axisProps} interval={0} tick={{ fontSize: 10, fill: '#6B7280' }} />
-                <YAxis {...axisProps} width={48} />
-                <Tooltip content={<Tip labelFmt={(l) => l} />} cursor={{ fill: '#F3F4F6' }} />
-                <Bar dataKey="A" name="A" fill="#9DB7EA" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="B" name="B" fill={COLORS.men} radius={[3, 3, 0, 0]} />
+                <XAxis dataKey="label" {...axisProps} interval={0} tick={{ fontSize: 10, fill: 'var(--axis)' }} />
+                <YAxis {...axisProps} width={44} tickFormatter={fmtK} />
+                <Tooltip content={<ChartTip labelFmt={(l) => l} />} cursor={{ fill: 'rgb(var(--soft))' }} />
+                <Bar dataKey="A" name={`A · ${A.label}`} fill="#9DB7EA" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="B" name={`B · ${B.label}`} fill="var(--men)" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </Card>
-        <Card title="Events">
+        </Panel>
+        <Panel title="Events">
           {[['A', A], ['B', B]].map(([k, X]) => {
             const ev = evIn(X.from, X.to);
             return (
               <div key={k} className="mb-4 last:mb-0">
-                <div className="text-xs font-medium text-mute mb-1">{k} · {X.label}</div>
-                {ev.length ? <ul className="space-y-1">{ev.map((e) => <li key={e.id} className="text-sm flex gap-2"><span className="mt-1.5 w-2 h-2 rounded-full bg-evt shrink-0" />{e.name}</li>)}</ul> : <Empty>No events in this period.</Empty>}
+                <div className="mb-1 text-xs font-medium text-mute">{k} · {X.label}</div>
+                {ev.length ? <ul className="space-y-1">{ev.map((e) => <li key={e.id} className="flex gap-2 text-sm"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-evt" />{e.name}</li>)}</ul> : <EmptyState icon={CalendarDays}>No events in this period.</EmptyState>}
               </div>
             );
           })}
-        </Card>
+        </Panel>
       </div>
     </div>
   );

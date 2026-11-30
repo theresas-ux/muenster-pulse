@@ -6,6 +6,7 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import './index.css';
 import Layout from './components/Layout';
+import { AppProvider } from './lib/state';
 
 const Overview = lazy(() => import('./pages/Overview'));
 const Channels = lazy(() => import('./pages/Channels'));
@@ -20,6 +21,7 @@ const Methodology = lazy(() => import('./pages/Methodology'));
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
+    <AppProvider>
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
@@ -37,5 +39,6 @@ createRoot(document.getElementById('root')).render(
         </Route>
       </Routes>
     </HashRouter>
+    </AppProvider>
   </StrictMode>
 );

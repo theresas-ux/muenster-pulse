@@ -2,17 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --page: 247 248 250; --card: 255 255 255; --line: 229 231 235; --ink: 17 24 39; --mute: 75 85 99; --soft: 243 244 246; --side: 15 30 61;
+  --grid: #EEF0F3; --axis: #6B7280; --ped: #0E7C86; --men: #3B6FD8; --trend: #1F4FA8; --evt: #E0A526; --rain: #E8EEF8;
+  color-scheme: light;
+}
+.dark {
+  --page: 10 15 28; --card: 17 25 43; --line: 36 48 74; --ink: 229 231 235; --mute: 156 163 175; --soft: 26 36 60; --side: 8 17 38;
+  --grid: #1F2A44; --axis: #9CA3AF; --ped: #2BB3BF; --men: #6E95E8; --trend: #8FB0F0; --evt: #F0B93E; --rain: #1A2742;
+  color-scheme: dark;
+}
 html { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-.tnum, table, .recharts-text { font-variant-numeric: tabular-nums; }
-.recharts-cartesian-grid line { stroke: #EEF0F3; }
-:focus-visible { outline: 2px solid #3B6FD8; outline-offset: 2px; }
+body { @apply bg-page text-ink; }
+.tnum, table, .recharts-text, input { font-variant-numeric: tabular-nums; }
+.recharts-cartesian-grid line { stroke: var(--grid); }
+.recharts-brush-texts { display: none; }
+:focus-visible { outline: 2px solid #3B6FD8; outline-offset: 2px; border-radius: 6px; }
+.leaflet-container { font-family: inherit; background: rgb(var(--soft)); }
+.mp-tiles { filter: grayscale(0.85) brightness(1.04) contrast(0.92); }
+.dark .mp-tiles { filter: grayscale(1) invert(1) brightness(0.8) contrast(0.85); }
 
 @media print {
   @page { size: A4; margin: 14mm; }
   .no-print { display: none !important; }
-  body, .bg-page { background: #fff !important; }
-  .lg\:pl-60 { padding-left: 0 !important; }
+  html, body, .bg-page { background: #fff !important; color: #111827 !important; }
+  .print-reset { padding-left: 0 !important; }
   main { padding: 0 !important; max-width: none !important; }
   section { break-inside: avoid; box-shadow: none !important; }
   .print-break { break-before: page; }
 }
+
+.rdp-root.mp-calendar { --rdp-accent-color: #3B6FD8; --rdp-accent-background-color: rgb(59 111 216 / 0.12); --rdp-day-height: 34px; --rdp-day-width: 34px; --rdp-day_button-height: 32px; --rdp-day_button-width: 32px; --rdp-range_middle-color: rgb(var(--ink)); --rdp-today-color: rgb(var(--ink)); font-size: 13px; color: rgb(var(--ink)); }
+.mp-calendar .rdp-disabled { opacity: 0.3; cursor: not-allowed; text-decoration: line-through; }
+.mp-calendar .rdp-chevron { fill: rgb(var(--mute)); }
+.mp-calendar .rdp-month_caption { font-size: 14px; font-weight: 600; }
+.mp-calendar .rdp-weekday { color: rgb(var(--mute)); font-size: 11px; }

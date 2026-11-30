@@ -1,58 +1,50 @@
-import { Link } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
-import { useDay } from '../components/Layout';
-import { Card, Badge, Table, Th, Td } from '../components/ui';
-import { byDate, days, channels, CHANNEL_COLORS, fmt, fmtPct, corrWithPed, fmtDate } from '../lib/data';
+import { useNavigate } from 'react-router-dom';
+import { useApp } from '../lib/state';
+import { Panel, SortTable, Spark, WhatThisMeans } from '../components/blocks';
+import { ShareBars } from '../components/charts';
+import { SourceBadge, Tip } from '../components/ui';
+import { byDate, days, channels, CHANNEL_COLORS, fmt, fmtPct, corrWithPed, fmtDate, channelStats } from '../lib/data';
 
 const SentBar = ({ pos, neu, neg }) => {
-  const t = pos + neu + neg || 1;
+  const t = pos + neu + neg || 1, p = (x) => Math.round((x / t) * 100);
   return (
-    <div className="flex items-center gap-2 min-w-[180px]">
-      <div className="flex h-2 w-24 overflow-hidden rounded-full bg-gray-100" role="img" aria-label={`Positive ${Math.round(pos / t * 100)}%, neutral ${Math.round(neu / t * 100)}%, negative ${Math.round(neg / t * 100)}%`}>
-        <div style={{ width: `${pos / t * 100}%` }} className="bg-up/80" />
-        <div style={{ width: `${neu / t * 100}%` }} className="bg-gray-300" />
-        <div style={{ width: `${neg / t * 100}%` }} className="bg-down/80" />
+    <Tip content={<span>Positive {p(pos)}% · neutral {p(neu)}% · negative {p(neg)}%</span>}>
+      <div className="flex h-2 w-28 overflow-hidden rounded-full bg-soft">
+        <div style={{ width: `${p(pos)}%` }} className="bg-up/80" /><div style={{ width: `${p(neu)}%` }} className="bg-gray-300 dark:bg-gray-600" /><div style={{ width: `${p(neg)}%` }} className="bg-down/80" />
       </div>
-      <span className="text-xs text-mute tnum">{Math.round(pos / t * 100)} / {Math.round(neu / t * 100)} / {Math.round(neg / t * 100)}</span>
-    </div>
+    </Tip>
   );
 };
 
 export default function Channels() {
-  const { day } = useDay();
-  const d = byDate[day], prev = days[d.i - 7];
-  const rows = channels.map((c) => {
-    const x = d.channels[c.id];
-    return { ...c, ...x, wow: prev ? x.n / prev.channels[c.id].n - 1 : null, r: corrWithPed(c.id) };
-  });
+  const { list, agg, prev, sel, single, day } = useApp();
+  const nav = useNavigate();
+  const end = byDate[day];
+  const window30 = days.slice(Math.max(0, end.i - 29), end.i + 1);
+  const sum = (id, l) => l.reduce((s, d) => s + (id === 'trends' ? d.trends : d.channels[id].n), 0);
+  const sent = (id) => ['pos', 'neu', 'neg'].reduce((o, k) => ({ ...o, [k]: list.reduce((s, d) => s + d.channels[id][k], 0) }), {});
+  const prevList = prev ? days.filter((d) => d.date < sel.from).slice(-list.length) : null;
+  const rows = [
+    { id: 'trends', label: 'Google Trends', color: 'var(--trend)', real: true, n: agg.trends, wow: prevList ? agg.trends / (sum('trends', prevList) / prevList.length) - 1 : null, r: corrWithPed('trends'), spark: window30.map((d) => d.trends) },
+    ...channels.map((c) => ({ ...c, color: CHANNEL_COLORS[c.id], n: agg.channels[c.id], wow: prevList ? agg.channels[c.id] / sum(c.id, prevList) - 1 : null, r: corrWithPed(c.id), s: sent(c.id), spark: window30.map((d) => d.channels[c.id].n) })),
+  ];
+  const top = channelStats().sort((a, b) => b.r - a.r)[0];
+  const columns = [
+    { key: 'label', label: 'Channel', sort: (r) => r.label, render: (r) => <span className="flex items-center gap-2 whitespace-nowrap font-medium"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: r.color }} />{r.label}{r.real ? <SourceBadge kind="real" /> : <SourceBadge kind="sim" />}</span> },
+    { key: 'n', label: single ? 'Mentions' : 'Mentions (sum)', right: true, sort: (r) => (r.real ? -1 : r.n), render: (r) => (r.real ? <span>{fmt(r.n, single ? 0 : 1)} <span className="text-xs text-mute">/ 100</span></span> : fmt(r.n)) },
+    { key: 'wow', label: 'vs. previous period', right: true, sort: (r) => r.wow ?? -9, render: (r) => <span className={r.wow == null ? 'text-mute' : r.wow >= 0 ? 'text-up' : 'text-down'}>{fmtPct(r.wow, 1)}</span> },
+    { key: 'trend', label: 'Last 30 days', render: (r) => <div className="w-28"><Spark data={r.spark} color={r.color} dashed={!r.real} height={28} /></div> },
+    { key: 's', label: 'Sentiment', render: (r) => (r.s ? <SentBar {...r.s} /> : <span className="text-xs text-mute">Not available</span>) },
+    { key: 'r', label: 'Correlation with pedestrians', right: true, sort: (r) => r.r, render: (r) => fmt(r.r, 2) },
+  ];
   return (
     <div className="space-y-6">
-      <Card title={`All channels on ${fmtDate(day)}`} badge={<Badge kind="sim" />} pad={false}>
-        <Table>
-          <thead><tr><Th>Channel</Th><Th right>Mentions</Th><Th right>vs. last week</Th><Th>Sentiment (pos / neu / neg %)</Th><Th right>Correlation with pedestrians</Th><Th /></tr></thead>
-          <tbody>
-            <tr className="hover:bg-gray-50">
-              <Td><Link to="/channels/trends" className="flex items-center gap-2 font-medium text-ink hover:underline"><span className="w-2.5 h-2.5 rounded-full bg-[#1F4FA8]" />Google Trends <Badge kind="real" /></Link></Td>
-              <Td right>{fmt(d.trends)} <span className="text-mute text-xs">/ 100</span></Td>
-              <Td right className={prev && d.trends >= prev.trends ? 'text-up' : 'text-down'}>{prev ? fmtPct(d.trends / prev.trends - 1, 1) : '–'}</Td>
-              <Td><span className="text-xs text-mute">Not available</span></Td>
-              <Td right>{fmt(corrWithPed('trends'), 2)}</Td>
-              <Td><Link to="/channels/trends" aria-label="Open Google Trends"><ChevronRight size={16} className="text-mute" /></Link></Td>
-            </tr>
-            {rows.map((r) => (
-              <tr key={r.id} className="hover:bg-gray-50">
-                <Td><Link to={`/channels/${r.id}`} className="flex items-center gap-2 font-medium text-ink hover:underline"><span className="w-2.5 h-2.5 rounded-full" style={{ background: CHANNEL_COLORS[r.id] }} />{r.label}</Link></Td>
-                <Td right>{fmt(r.n)}</Td>
-                <Td right className={r.wow >= 0 ? 'text-up' : 'text-down'}>{fmtPct(r.wow, 1)}</Td>
-                <Td><SentBar {...r} /></Td>
-                <Td right>{fmt(r.r, 2)}</Td>
-                <Td><Link to={`/channels/${r.id}`} aria-label={`Open ${r.label}`}><ChevronRight size={16} className="text-mute" /></Link></Td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-        <p className="px-6 py-4 text-xs text-mute">Correlation: Pearson r between daily mentions and daily pedestrians over the full period ({days.length} days). Sentiment for simulated channels is simulated.</p>
-      </Card>
+      <WhatThisMeans>{top.label} moves most closely with footfall (r = {fmt(top.r, 2)}). All social and news channels are simulated demo data; only Google Trends is real.</WhatThisMeans>
+      <Panel title={single ? `All channels on ${fmtDate(day)}` : `All channels, ${fmtDate(sel.from)} – ${fmtDate(sel.to)}`} source="mixed" bodyClass="px-3">
+        <SortTable columns={columns} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => nav(`/channels/${r.id}`)} initial={{ key: 'r', dir: 'desc' }} />
+        <p className="px-3 pt-4 text-xs text-mute">Click a column header to sort, click a row to open the channel. Correlation: Pearson r between daily values and daily pedestrians over the full period ({days.length} days).</p>
+      </Panel>
+      <Panel title="Share of mentions" source="sim"><ShareBars totals={agg.channels} /></Panel>
     </div>
   );
 }

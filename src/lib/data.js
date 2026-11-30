@@ -165,3 +165,21 @@ export const channelStats = () => channels.map((c) => {
   const r = corrWithPed(c.id), b = bestLag(c.id);
   return { ...c, r, bestLag: b.lag, bestR: b.r };
 });
+
+// compact number: 12.4k, 1.2M
+export const fmtK = (n) => {
+  if (n == null || !Number.isFinite(n)) return '–';
+  const a = Math.abs(n);
+  if (a >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+  if (a >= 1e4) return `${(n / 1e3).toFixed(1)}k`;
+  if (a >= 1e3) return `${(n / 1e3).toFixed(2)}k`;
+  return fmt(n, Number.isInteger(n) ? 0 : 1);
+};
+export const LOCATION = { name: 'Ludgeristraße', lat: 51.9606, lng: 7.6283, desc: 'Pedestrian counting sensor on Ludgeristraße near Hötteweg and Prinzipalmarkt, Münster city centre (approximate position)' };
+// event effect on pedestrians vs. average of the same weekday (normal days)
+export const eventImpact = (e) => {
+  const d = byDate[e.start];
+  if (!d) return null;
+  return { date: e.start, dow: d.dow, diff: d.pedestrians / weekdayMean[d.dow] - 1 };
+};
+export const weatherKind = (d) => (d.tmax <= 1 && d.precip >= 1 ? 'snow' : d.precip >= 5 ? 'rain' : d.precip >= 1 ? 'showers' : d.sun >= 3 ? 'sun' : 'cloud');

@@ -1,4 +1,11 @@
-import { Card, Badge, Table, Th, Td } from '../components/ui';
+import { Card as UICard, SourceBadge as Badge, Table, TH as Th, TD as Td } from '../components/ui';
+import { WhatThisMeans } from '../components/blocks';
+const Card = ({ title, badge, pad = true, children }) => (
+  <UICard>
+    <header className="flex flex-wrap items-center gap-2 px-6 pt-5 pb-3"><h2 className="text-sm font-medium text-mute">{title}</h2>{badge}</header>
+    <div className={pad ? 'px-6 pb-6' : 'pb-2'}>{children}</div>
+  </UICard>
+);
 import { events, notInPeriod, fmtDate, fmt, range, days, channels, CHANNEL_COLORS, source, gaps } from '../lib/data';
 
 const SRC = [
@@ -13,6 +20,7 @@ const SRC = [
 export default function Methodology() {
   return (
     <div className="space-y-6 max-w-5xl">
+      <WhatThisMeans>Pedestrian counts, Google Trends and weather are real. All social media, news and review figures are simulated to demonstrate the dashboard.</WhatThisMeans>
       <Card title="Footfall data" badge={<Badge kind="real" />}>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
           <div><dt className="text-xs text-mute">Data source</dt><dd>Pedestrian count Ludgeristraße, Münster (sensor export, file {source.file})</dd></div>
