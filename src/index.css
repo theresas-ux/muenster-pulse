@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.tnum, table, .recharts-text { font-variant-numeric: tabular-nums; }
+.recharts-cartesian-grid line { stroke: #EEF0F3; }
+:focus-visible { outline: 2px solid #3B6FD8; outline-offset: 2px; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  .no-print { display: none !important; }
+  body, .bg-page { background: #fff !important; }
+  .lg\:pl-60 { padding-left: 0 !important; }
+  main { padding: 0 !important; max-width: none !important; }
+  section { break-inside: avoid; box-shadow: none !important; }
+  .print-break { break-before: page; }
+}
