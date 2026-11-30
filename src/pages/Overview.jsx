@@ -1,7 +1,5 @@
-import { CalendarDays, MapPin, Sparkles } from 'lucide-react';
 import { useApp } from '../lib/state';
-import { Card, CardContent } from '../components/ui';
-import { KpiCard, Panel, EmptyState, WeatherIcon } from '../components/blocks';
+import { KpiCard, Panel, EmptyState } from '../components/blocks';
 import { MainChart, CalendarHeatmap, ShareBars, LocationMap } from '../components/charts';
 import { byDate, days, events, addDays, fmt, fmtK, fmtPct, fmtDate, weekdayAvgAll, WEEKDAYS, eventsOn, weatherKind, LOCATION, mean } from '../lib/data';
 
@@ -38,17 +36,20 @@ export default function Overview() {
   const near = events.filter((e) => !(e.end < evFrom || e.start > evTo)).sort((a, b) => a.start.localeCompare(b.start));
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardContent className="pt-5">
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-mute"><Sparkles size={15} className="text-men" />Key takeaways · {single ? fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `${fmtDate(app.sel.from)} – ${fmtDate(app.sel.to)}`}</div>
-          <ul className="space-y-1.5 text-[15px] text-ink">
-            {takeaways(app).map((t) => <li key={t} className="flex gap-2"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-ped" />{t}</li>)}
-          </ul>
-        </CardContent>
-      </Card>
+    <div className="space-y-20">
+      <section>
+        <div className="mb-10 flex flex-wrap items-baseline justify-between gap-4">
+          <h2 className="display text-[44px]">Key takeaways</h2>
+          <span className="text-sm text-mute">{single ? fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : `${fmtDate(app.sel.from)} – ${fmtDate(app.sel.to)}`}</span>
+        </div>
+        <ol className="grid grid-cols-1 gap-10 md:grid-cols-3">
+          {takeaways(app).map((t, i) => (
+            <li key={t} className="border-t border-ink pt-4 text-[19px] leading-[1.45] tracking-[-0.01em]"><span className="mb-3 block text-[13px] text-mute">0{i + 1}</span>{t}</li>
+          ))}
+        </ol>
+      </section>
 
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label={single ? 'Pedestrians' : 'Pedestrians (total)'} value={agg.pedestrians} format={(v) => fmt(Math.round(v))}
           info="Number of people passing the counting sensor on Ludgeristraße. Each passage in the sensor export is counted once. Source: pedestrian count Ludgeristraße (real data)."
           delta={dlt(agg.pedestrians, prev?.pedestrians)} deltaLabel={prevLabel} spark={spark('pedestrians')} color="var(--ped)" source="real" to="/insights" />
@@ -60,15 +61,15 @@ export default function Overview() {
           delta={dlt(agg.trends, prev?.trends)} deltaLabel={prevLabel} spark={spark('trends')} color="var(--trend)" source="real" to="/channels/trends" />
         <KpiCard label="Weather" value={agg.temp} format={(v) => fmt(v, 1)} unit="°C"
           info="Mean daily temperature, precipitation and sunshine in Münster from the Open-Meteo historical weather archive. Real data."
-          sub={<span className="flex items-center gap-1.5"><WeatherIcon kind={weatherKind(lastDay)} />{fmt(agg.precip, 1)} mm · {fmt(agg.sun, 1)} h sun{!single && ` · ${agg.rainyDays} rainy days`}</span>}
-          spark={spark('temp')} color="#8A94A6" source="real" to="/insights" />
+          sub={<span className="text-sm">{fmt(agg.precip, 1)} mm rain · {fmt(agg.sun, 1)} h sun{!single && ` · ${agg.rainyDays} rainy days`}</span>}
+          spark={spark('temp')} color="#A0A0A0" source="real" to="/insights" />
       </div>
 
-      <Panel title="Pedestrians over time" source="real" right={<span className="hidden text-xs text-mute sm:block">Click a day to select it · drag the handles below to zoom</span>}>
+      <Panel title="Footfall over time" source="real" right={<span className="hidden text-sm text-mute sm:block">Click a day to select it · drag the handles below to zoom</span>}>
         <MainChart height={320} />
       </Panel>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-20 xl:grid-cols-3">
         <Panel title="Daily footfall calendar" source="real" className="xl:col-span-2" right={<span className="text-xs text-mute">Click a day to select it</span>}>
           <CalendarHeatmap />
         </Panel>
@@ -77,17 +78,17 @@ export default function Overview() {
         </Panel>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-20 xl:grid-cols-3">
         <Panel title={single ? 'Events on this day (± 3 days)' : 'Events in this period (± 3 days)'} className="xl:col-span-2">
-          {near.length === 0 ? <EmptyState icon={CalendarDays}>No events on this day or in the 3 days before and after.</EmptyState> : (
+          {near.length === 0 ? <EmptyState>No events on this day or in the 3 days before and after.</EmptyState> : (
             <ul className="divide-y divide-line">
               {near.map((e) => {
                 const on = !(e.end < app.sel.from || e.start > day);
                 return (
-                  <li key={e.id} className="flex items-start gap-3 py-3">
-                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-evt" />
+                  <li key={e.id} className="flex items-baseline gap-4 py-4">
+                    <span className="w-24 shrink-0 text-sm text-mute tnum">{e.start === e.end ? fmtDate(e.start, { day: 'numeric', month: 'short' }) : `from ${fmtDate(e.start, { day: 'numeric', month: 'short' })}`}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-sm font-medium">{e.name}{on && <span className="rounded-full bg-[#FBF2DC] px-2 py-0.5 text-[11px] font-medium text-[#7A560F] dark:bg-[#3A2D0E] dark:text-[#F0CD7A]">In selection</span>}</div>
+                      <div className="flex flex-wrap items-center gap-2 text-[17px] tracking-[-0.01em]">{e.name}{on && <span className="rounded-md border border-evt px-2 py-0.5 text-[11px] text-[#8A6212] dark:text-evt">In selection</span>}</div>
                       <div className="text-xs text-mute">{e.start === e.end ? fmtDate(e.start) : `${fmtDate(e.start)} – ${fmtDate(e.end)}`} · {e.type} · {e.desc}</div>
                     </div>
                   </li>
@@ -98,7 +99,7 @@ export default function Overview() {
         </Panel>
         <Panel title="Measurement location" source="real">
           <LocationMap height={200} />
-          <p className="mt-3 flex items-start gap-2 text-xs text-mute"><MapPin size={14} className="mt-0.5 shrink-0 text-ped" />{LOCATION.desc}. Ø {fmtK(mean(days.map((d) => d.pedestrians)))} passages per day.</p>
+          <p className="mt-4 text-sm text-mute">{LOCATION.desc}. Ø {fmtK(mean(days.map((d) => d.pedestrians)))} passages per day.</p>
         </Panel>
       </div>
     </div>

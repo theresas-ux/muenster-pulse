@@ -57,9 +57,9 @@ export default function Recommendations() {
   const list = recommendations.filter((r) => (pri === 'all' || r.priority === pri) && (ch === 'all' || r.channel === ch)).sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]);
   const used = [...new Set(recommendations.map((r) => r.channel))];
   return (
-    <div className="space-y-6">
+    <div className="space-y-16">
       <WhatThisMeans>Each recommendation is calculated from the dashboard data. The figures update automatically when the data changes. Start with the high-priority items.</WhatThisMeans>
-      <div className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-card px-5 py-4">
+      <div className="flex flex-wrap items-center gap-4 border-y border-line py-4">
         <Tabs value={pri} onValueChange={setPri}><TabsList>{['all', 'High', 'Medium', 'Low'].map((p) => <TabsTrigger key={p} value={p}>{p === 'all' ? 'All priorities' : p}</TabsTrigger>)}</TabsList></Tabs>
         <label className="flex items-center gap-2 text-sm text-mute">Channel
           <select value={ch} onChange={(e) => setCh(e.target.value)} className="h-9 rounded-lg border border-line bg-card px-3 text-sm text-ink">
@@ -69,7 +69,7 @@ export default function Recommendations() {
         <span className="ml-auto text-xs text-mute">{list.length} of {recommendations.length} recommendations</span>
       </div>
       {list.length === 0 ? <Card><EmptyState icon={FilterX}>No recommendations match these filters.</EmptyState></Card> : (
-        <motion.div layout className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <motion.div layout className="grid grid-cols-1 gap-x-16 gap-y-16 lg:grid-cols-2">
           <AnimatePresence>{list.map((r) => <motion.div key={r.id} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}><RecCard r={r} /></motion.div>)}</AnimatePresence>
         </motion.div>
       )}

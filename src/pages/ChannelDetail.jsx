@@ -20,9 +20,9 @@ export default function ChannelDetail() {
   const strength = r > 0.7 ? 'closely' : r > 0.4 ? 'partly' : 'hardly';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-16">
       <WhatThisMeans>{c.label} {strength} follows footfall (r = {fmt(r, 2)}). {lag.lag > 0 ? `Mentions peak about ${lag.lag} day${lag.lag > 1 ? 's' : ''} before visits, so this channel can serve as an early signal.` : 'It reacts on the same day as visits, so it mirrors rather than predicts footfall.'} All values are simulated.</WhatThisMeans>
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label={single ? 'Mentions on selected day' : 'Mentions in selection'} value={agg.channels[id]} format={(v) => fmt(Math.round(v))} source="sim"
           info={`Simulated number of posts, articles or reviews on ${c.label} that mention Münster.`}
           delta={compare && prev ? agg.channels[id] / prev.channels[id] - 1 : null} deltaLabel={prevLabel}
@@ -51,7 +51,7 @@ export default function ChannelDetail() {
         </div>
       </Panel>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-16 xl:grid-cols-2">
         <Panel title="Sentiment over time" source="sim">
           <LegendRow items={[{ label: 'Positive', color: '#16A34A', area: true }, { label: 'Neutral', color: '#9CA3AF', area: true }, { label: 'Negative', color: '#DC2626', area: true }]} />
           <div className="mt-3 h-60">
@@ -73,7 +73,7 @@ export default function ChannelDetail() {
         </Panel>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-16 xl:grid-cols-3">
         <Panel title="Lead over footfall (0–7 days)" source="mixed"><LagBars id={id} color={color} height={220} /></Panel>
         <Panel title="Top topics" source="sim">
           <div className="flex flex-wrap gap-2">

@@ -16,10 +16,10 @@ import { ChevronRight, X } from 'lucide-react';
 export const cn = (...a) => twMerge(clsx(a));
 
 // Button
-const buttonV = cva('inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50', {
+const buttonV = cva('inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm transition-colors disabled:pointer-events-none disabled:opacity-50', {
   variants: {
     variant: {
-      default: 'bg-navy text-white hover:bg-[#1A2D55] dark:bg-[#2A3D66] dark:hover:bg-[#34497A]',
+      default: 'bg-ink text-page hover:bg-ink/85',
       outline: 'border border-line bg-card text-ink hover:bg-soft',
       ghost: 'text-mute hover:bg-soft hover:text-ink',
     },
@@ -33,16 +33,16 @@ export const Button = forwardRef(({ className, variant, size, asChild, ...p }, r
 });
 
 // Card
-export const Card = forwardRef(({ className, ...p }, ref) => <section ref={ref} className={cn('rounded-card border border-line bg-card', className)} {...p} />);
-export const CardHeader = ({ className, ...p }) => <header className={cn('flex items-start justify-between gap-4 px-6 pt-5 pb-3', className)} {...p} />;
-export const CardTitle = ({ className, ...p }) => <h2 className={cn('text-sm font-medium text-mute', className)} {...p} />;
-export const CardContent = ({ className, ...p }) => <div className={cn('px-6 pb-6', className)} {...p} />;
+export const Card = forwardRef(({ className, ...p }, ref) => <section ref={ref} className={cn('border-t border-line pt-2', className)} {...p} />);
+export const CardHeader = ({ className, ...p }) => <header className={cn('flex flex-wrap items-baseline justify-between gap-4 pt-4 pb-6', className)} {...p} />;
+export const CardTitle = ({ className, ...p }) => <h2 className={cn('display text-[26px] text-ink', className)} {...p} />;
+export const CardContent = ({ className, ...p }) => <div className={cn('pb-4', className)} {...p} />;
 
 // Badge
-const badgeV = cva('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap', {
+const badgeV = cva('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] whitespace-nowrap tracking-normal', {
   variants: {
     variant: {
-      real: 'bg-[#E7F3F4] text-[#0B5F66] dark:bg-[#0E3B40] dark:text-[#8FD6DC]',
+      real: 'border border-line text-mute',
       sim: 'border border-dashed border-gray-400 text-mute',
       mixed: 'border border-line text-mute',
       high: 'bg-[#FDECEC] text-[#9B1C1C] dark:bg-[#3B1517] dark:text-[#F4A4A4]',
@@ -88,7 +88,7 @@ export const Popover = PopoverP.Root;
 export const PopoverTrigger = PopoverP.Trigger;
 export const PopoverContent = ({ className, align = 'end', ...p }) => (
   <PopoverP.Portal>
-    <PopoverP.Content align={align} sideOffset={8} className={cn('z-50 rounded-card border border-line bg-card text-ink shadow-tip outline-none animate-in fade-in-0 zoom-in-95', className)} {...p} />
+    <PopoverP.Content align={align} sideOffset={8} className={cn('z-50 rounded-md border border-line bg-card text-ink shadow-tip outline-none animate-in fade-in-0 zoom-in-95', className)} {...p} />
   </PopoverP.Portal>
 );
 
@@ -108,10 +108,10 @@ export const Sheet = DialogP.Root;
 export const SheetContent = ({ className, children, title = 'Menu' }) => (
   <DialogP.Portal>
     <DialogP.Overlay className="fixed inset-0 z-50 bg-black/40 animate-in fade-in-0" />
-    <DialogP.Content className={cn('fixed inset-y-0 left-0 z-50 w-72 bg-side shadow-xl animate-in slide-in-from-left duration-200', className)}>
+    <DialogP.Content className={cn('fixed inset-y-0 left-0 z-50 w-72 overflow-y-auto bg-side shadow-xl animate-in slide-in-from-left duration-200', className)}>
       <DialogP.Title className="sr-only">{title}</DialogP.Title>
       <DialogP.Description className="sr-only">{title}</DialogP.Description>
-      <DialogP.Close className="absolute right-3 top-4 text-white/80 hover:text-white" aria-label="Close menu"><X size={20} /></DialogP.Close>
+      <DialogP.Close className="absolute right-4 top-4 rounded-md bg-white/10 px-3 py-1.5 text-sm text-white hover:bg-white/20">Close</DialogP.Close>
       {children}
     </DialogP.Content>
   </DialogP.Portal>
@@ -119,22 +119,22 @@ export const SheetContent = ({ className, children, title = 'Menu' }) => (
 
 // Tabs
 export const Tabs = TabsP.Root;
-export const TabsList = ({ className, ...p }) => <TabsP.List className={cn('inline-flex h-9 items-center rounded-lg bg-soft p-1', className)} {...p} />;
-export const TabsTrigger = ({ className, ...p }) => <TabsP.Trigger className={cn('inline-flex h-7 items-center rounded-md px-3 text-[13px] font-medium text-mute transition-all data-[state=active]:bg-card data-[state=active]:text-ink data-[state=active]:shadow-sm', className)} {...p} />;
+export const TabsList = ({ className, ...p }) => <TabsP.List className={cn('inline-flex h-9 items-center gap-1 rounded-md', className)} {...p} />;
+export const TabsTrigger = ({ className, ...p }) => <TabsP.Trigger className={cn('inline-flex h-8 items-center rounded-md border border-line px-3 text-[13px] text-mute transition-colors hover:text-ink data-[state=active]:border-ink data-[state=active]:bg-ink data-[state=active]:text-page', className)} {...p} />;
 export const TabsContent = TabsP.Content;
 
 // Toggle group (chips)
 export const ToggleGroup = ({ className, ...p }) => <ToggleGroupP.Root className={cn('flex flex-wrap gap-2', className)} {...p} />;
 export const ToggleChip = ({ className, color, children, ...p }) => (
-  <ToggleGroupP.Item className={cn('group inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-card px-3 text-xs font-medium text-mute transition-colors hover:text-ink data-[state=on]:border-transparent data-[state=on]:bg-soft data-[state=on]:text-ink', className)} {...p}>
-    <span className="h-2 w-2 rounded-full opacity-40 group-data-[state=on]:opacity-100" style={{ background: color }} />
+  <ToggleGroupP.Item className={cn('group inline-flex h-8 items-center gap-2 rounded-md border border-line bg-card px-3 text-[13px] text-mute transition-colors hover:text-ink data-[state=on]:border-ink data-[state=on]:bg-ink data-[state=on]:text-page', className)} {...p}>
+    <span className="h-[2px] w-3 opacity-60 group-data-[state=on]:opacity-100" style={{ background: color }} />
     {children}
   </ToggleGroupP.Item>
 );
 
 // Switch
 export const Switch = ({ className, ...p }) => (
-  <SwitchP.Root className={cn('peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-line transition-colors data-[state=checked]:bg-men', className)} {...p}>
+  <SwitchP.Root className={cn('peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-line transition-colors data-[state=checked]:bg-ink', className)} {...p}>
     <SwitchP.Thumb className="block h-4 w-4 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0" />
   </SwitchP.Root>
 );
@@ -144,7 +144,7 @@ export const Skeleton = ({ className }) => <div className={cn('animate-pulse rou
 
 // Table
 export const Table = ({ className, ...p }) => <div className="overflow-x-auto"><table className={cn('w-full text-sm', className)} {...p} /></div>;
-export const TH = ({ className, right, ...p }) => <th className={cn('h-10 px-3 text-xs font-medium text-mute border-b border-line whitespace-nowrap', right ? 'text-right' : 'text-left', className)} {...p} />;
+export const TH = ({ className, right, ...p }) => <th className={cn('h-10 px-3 text-xs font-normal text-mute border-b border-line whitespace-nowrap', right ? 'text-right' : 'text-left', className)} {...p} />;
 export const TD = ({ className, right, ...p }) => <td className={cn('px-3 py-2.5 border-b border-line/70', right && 'text-right tnum', className)} {...p} />;
 
 // Breadcrumb

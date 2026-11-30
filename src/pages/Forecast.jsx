@@ -20,7 +20,7 @@ export default function Forecast() {
   const total = forecast.points.reduce((s, p) => s + p.forecast, 0);
   const peak = forecast.points.reduce((a, b) => (b.forecast > a.forecast ? b : a));
   return (
-    <div className="space-y-6">
+    <div className="space-y-16">
       <div className="flex gap-3 rounded-card border border-[#F1D9A0] bg-[#FDF8EC] px-5 py-3.5 text-sm text-[#5C4310] dark:border-[#5A4512] dark:bg-[#2A2210] dark:text-[#F0CD7A]">
         <AlertTriangle size={18} className="mt-0.5 shrink-0" />
         <p>This is a simple demo forecast based on the weekday average, the current seasonal level and known events. It ignores the weather forecast. Do not use it for planning decisions.</p>
@@ -43,8 +43,8 @@ export default function Forecast() {
           </ResponsiveContainer>
         </div>
       </Panel>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Panel title="Daily forecast" className="xl:col-span-2" bodyClass="px-3">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-16 xl:grid-cols-3">
+        <Panel title="Daily forecast" className="xl:col-span-2">
           <SortTable rowKey={(p) => p.date} rows={forecast.points} columns={[
             { key: 'date', label: 'Date', sort: (p) => p.date, render: (p) => fmtDate(p.date, { weekday: 'short', day: 'numeric', month: 'short' }) },
             { key: 'forecast', label: 'Forecast', right: true, sort: (p) => p.forecast, render: (p) => <span className="font-medium">{fmt(p.forecast)}</span> },

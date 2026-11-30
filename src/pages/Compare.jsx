@@ -38,14 +38,14 @@ export default function Compare() {
   const weekOpts = weeks.map((w, i) => ({ value: String(i), label: w.label }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-4 rounded-card border border-line bg-card px-5 py-4">
+    <div className="space-y-16">
+      <div className="flex flex-wrap items-center gap-4 border-y border-line py-4">
         <Tabs value={mode} onValueChange={setMode}><TabsList><TabsTrigger value="day">Two days</TabsTrigger><TabsTrigger value="week">Two weeks</TabsTrigger></TabsList></Tabs>
         {mode === 'day' ? <><Sel label="A" value={a} onChange={setA} options={dayOpts} /><Sel label="B" value={b} onChange={setB} options={dayOpts} /></>
           : <><Sel label="A" value={wa} onChange={setWa} options={weekOpts} /><Sel label="B" value={wb} onChange={setWb} options={weekOpts} /></>}
       </div>
       <WhatThisMeans>B had {fmt(Math.abs(ped * 100))}% {ped >= 0 ? 'more' : 'fewer'} pedestrians than A. {B.agg.rainyDays !== A.agg.rainyDays ? `Rainy days: ${A.agg.rainyDays} (A) vs. ${B.agg.rainyDays} (B).` : ''}</WhatThisMeans>
-      <Panel title="Key figures" bodyClass="px-3">
+      <Panel title="Key figures">
         <SortTable rowKey={(r) => r.k} rows={rows} columns={[
           { key: 'k', label: 'Metric', render: (r) => <span className="font-medium">{r.k}</span> },
           { key: 'x', label: `A · ${A.label}`, right: true, render: (r) => fmt(r.x, r.dec) },
@@ -54,7 +54,7 @@ export default function Compare() {
           { key: 'src', label: 'Source', render: (r) => <SourceBadge kind={r.src} /> },
         ]} />
       </Panel>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-16 xl:grid-cols-3">
         <Panel title="Mentions by channel" source="sim" className="xl:col-span-2">
           <LegendRow items={[{ label: `A · ${A.label}`, color: '#9DB7EA', area: true }, { label: `B · ${B.label}`, color: 'var(--men)', area: true }]} />
           <div className="mt-3 h-72">

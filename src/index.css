@@ -3,21 +3,25 @@
 @tailwind utilities;
 
 :root {
-  --page: 247 248 250; --card: 255 255 255; --line: 229 231 235; --ink: 17 24 39; --mute: 75 85 99; --soft: 243 244 246; --side: 15 30 61;
-  --grid: #EEF0F3; --axis: #6B7280; --ped: #0E7C86; --men: #3B6FD8; --trend: #1F4FA8; --evt: #E0A526; --rain: #E8EEF8;
+  --page: 253 253 253; --card: 253 253 253; --line: 230 230 230; --ink: 24 24 24; --mute: 107 107 107; --soft: 243 243 242; --side: 15 30 61;
+  --grid: #EEEEEE; --axis: #8A8A8A; --ped: #0E7C86; --men: #3B6FD8; --trend: #1F4FA8; --evt: #E0A526; --rain: #E8EEF8;
   color-scheme: light;
 }
 .dark {
-  --page: 10 15 28; --card: 17 25 43; --line: 36 48 74; --ink: 229 231 235; --mute: 156 163 175; --soft: 26 36 60; --side: 8 17 38;
-  --grid: #1F2A44; --axis: #9CA3AF; --ped: #2BB3BF; --men: #6E95E8; --trend: #8FB0F0; --evt: #F0B93E; --rain: #1A2742;
+  --page: 20 20 20; --card: 20 20 20; --line: 48 48 48; --ink: 240 240 238; --mute: 160 160 160; --soft: 36 36 36; --side: 8 17 38;
+  --grid: #2A2A2A; --axis: #8A8A8A; --ped: #2BB3BF; --men: #6E95E8; --trend: #8FB0F0; --evt: #F0B93E; --rain: #1A2742;
   color-scheme: dark;
 }
-html { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+html { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+.display { font-weight: 400; letter-spacing: -0.04em; line-height: 1.05; }
+.hero-photo { background-image: url('/prinzipalmarkt.jpg'); background-size: cover; background-position: center 55%; }
+.hero-photo::before { content: ''; position: absolute; inset: 0; background: rgba(24,24,24,0.5); }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 body { @apply bg-page text-ink; }
 .tnum, table, .recharts-text, input { font-variant-numeric: tabular-nums; }
 .recharts-cartesian-grid line { stroke: var(--grid); }
 .recharts-brush-texts { display: none; }
-:focus-visible { outline: 2px solid #3B6FD8; outline-offset: 2px; border-radius: 6px; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; }
 .leaflet-container { font-family: inherit; background: rgb(var(--soft)); }
 .mp-tiles { filter: grayscale(0.85) brightness(1.04) contrast(0.92); }
 .dark .mp-tiles { filter: grayscale(1) invert(1) brightness(0.8) contrast(0.85); }
@@ -27,6 +31,8 @@ body { @apply bg-page text-ink; }
   .no-print { display: none !important; }
   html, body, .bg-page { background: #fff !important; color: #111827 !important; }
   .print-reset { padding-left: 0 !important; }
+  .hero-photo { height: auto !important; background: none !important; color: #181818 !important; }
+  .hero-photo::before { display: none; }
   main { padding: 0 !important; max-width: none !important; }
   section { break-inside: avoid; box-shadow: none !important; }
   .print-break { break-before: page; }

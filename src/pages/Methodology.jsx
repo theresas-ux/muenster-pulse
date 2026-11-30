@@ -19,7 +19,7 @@ const SRC = [
 
 export default function Methodology() {
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-16 max-w-5xl">
       <WhatThisMeans>Pedestrian counts, Google Trends and weather are real. All social media, news and review figures are simulated to demonstrate the dashboard.</WhatThisMeans>
       <Card title="Footfall data" badge={<Badge kind="real" />}>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">

@@ -24,10 +24,10 @@ export default function Insights() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-16">
       <WhatThisMeans>Footfall is driven mainly by the weekday, the Christmas season and rain: rainy days bring {fmt(Math.abs(weather.rainEffect * 100))}% fewer pedestrians. Online signals move with visits but do not reliably announce them in advance.</WhatThisMeans>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-16 xl:grid-cols-2">
         <Panel title="Correlation with pedestrians, by channel" source="mixed">
           <div className="h-80">
             <ResponsiveContainer>
@@ -59,7 +59,7 @@ export default function Insights() {
         <ScatterTrend height={300} />
       </Panel>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-16 gap-y-16 xl:grid-cols-3">
         <Panel title="Weather effect" source="real">
           <p className="mb-3 text-sm text-mute">Adjusted for weekday, rainy days have <strong className="text-ink">{fmt(Math.abs(weather.rainEffect * 100))}% {weather.rainEffect < 0 ? 'fewer' : 'more'}</strong> pedestrians than dry days (holidays excluded).</p>
           <div className="h-40">
@@ -100,8 +100,8 @@ export default function Insights() {
 
       <Panel title="Hourly heatmap: weekday × hour (Ø pedestrians)" source="real"><HourHeatmap /></Panel>
 
-      <Panel title="Anomaly days" source="real" bodyClass="px-3">
-        <p className="px-3 pb-3 text-sm text-mute">Days more than 2 standard deviations away from the expected value (weekday average × rain factor). Click a row to select the day.</p>
+      <Panel title="Anomaly days" source="real">
+        <p className="pb-3 text-sm text-mute">Days more than 2 standard deviations away from the expected value (weekday average × rain factor). Click a row to select the day.</p>
         <SortTable columns={anomCols} rows={anomalies} rowKey={(a) => a.date} onRowClick={(a) => setDay(a.date)} initial={{ key: 'z', dir: 'asc' }} />
       </Panel>
     </div>

@@ -38,11 +38,11 @@ export default function Channels() {
     { key: 'r', label: 'Correlation with pedestrians', right: true, sort: (r) => r.r, render: (r) => fmt(r.r, 2) },
   ];
   return (
-    <div className="space-y-6">
+    <div className="space-y-16">
       <WhatThisMeans>{top.label} moves most closely with footfall (r = {fmt(top.r, 2)}). All social and news channels are simulated demo data; only Google Trends is real.</WhatThisMeans>
-      <Panel title={single ? `All channels on ${fmtDate(day)}` : `All channels, ${fmtDate(sel.from)} – ${fmtDate(sel.to)}`} source="mixed" bodyClass="px-3">
+      <Panel title={single ? `All channels on ${fmtDate(day)}` : `All channels, ${fmtDate(sel.from)} – ${fmtDate(sel.to)}`} source="mixed">
         <SortTable columns={columns} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => nav(`/channels/${r.id}`)} initial={{ key: 'r', dir: 'desc' }} />
-        <p className="px-3 pt-4 text-xs text-mute">Click a column header to sort, click a row to open the channel. Correlation: Pearson r between daily values and daily pedestrians over the full period ({days.length} days).</p>
+        <p className="pt-4 text-xs text-mute">Click a column header to sort, click a row to open the channel. Correlation: Pearson r between daily values and daily pedestrians over the full period ({days.length} days).</p>
       </Panel>
       <Panel title="Share of mentions" source="sim"><ShareBars totals={agg.channels} /></Panel>
     </div>

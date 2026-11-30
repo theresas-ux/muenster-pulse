@@ -29,11 +29,9 @@ export function CountUp({ value, format = (v) => fmt(v), duration = 600 }) {
 export const DeltaPill = ({ v, label, invert }) => {
   if (v == null || !Number.isFinite(v)) return <span className="text-xs text-mute">No comparison available</span>;
   const good = invert ? v < 0 : v >= 0;
-  const Icon = v >= 0 ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className="flex items-center gap-2 text-xs text-mute">
-      <Badge variant={good ? 'up' : 'down'} className="tnum"><Icon size={12} />{Math.abs(v * 100).toFixed(1)}%</Badge>
-      {label}
+    <span className="text-sm text-mute">
+      <span className={cn('tnum', good ? 'text-up' : 'text-down')}>{v >= 0 ? '+' : '−'}{Math.abs(v * 100).toFixed(1)}%</span> {label}
     </span>
   );
 };
@@ -54,24 +52,21 @@ export const Spark = ({ data, color, dashed, height = 36 }) => (
 export function KpiCard({ label, info, value, format, unit, delta, deltaLabel, spark, color, dashed, source, sub, to, invert }) {
   const nav = useNavigate();
   return (
-    <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.15 }}
+    <motion.div
       role={to ? 'link' : undefined} tabIndex={to ? 0 : undefined}
       onClick={() => to && nav(to)} onKeyDown={(e) => to && e.key === 'Enter' && nav(to)}
-      className={cn('group rounded-card border border-line bg-card p-5 transition-shadow hover:shadow-lift', to && 'cursor-pointer')}>
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-medium text-mute">
-          {label}
-          {info && (
-            <Tip content={info}><button type="button" onClick={(e) => e.stopPropagation()} aria-label={`About ${label}`} className="text-mute/70 hover:text-ink"><Info size={13} /></button></Tip>
-          )}
-        </span>
+      className={cn('group border-t border-line pt-4 pb-2 transition-colors', to && 'cursor-pointer hover:border-ink')}>
+      <div className="flex items-start justify-between gap-2">
+        {info ? (
+          <Tip content={info}><span tabIndex={0} className="cursor-help text-sm text-mute underline decoration-dotted decoration-mute/50 underline-offset-4">{label}</span></Tip>
+        ) : <span className="text-sm text-mute">{label}</span>}
         {source && <SourceBadge kind={source} />}
       </div>
-      <div className="mt-2 text-kpi text-ink tnum truncate">
+      <div className="display mt-4 truncate text-[52px] text-ink tnum">
         <CountUp value={value} format={format} />
-        {unit && <span className="ml-1 text-base font-medium text-mute">{unit}</span>}
+        {unit && <span className="ml-1 text-xl tracking-tight text-mute">{unit}</span>}
       </div>
-      <div className="mt-2 min-h-[22px]">{sub ? <span className="text-xs text-mute">{sub}</span> : <DeltaPill v={delta} label={deltaLabel} invert={invert} />}</div>
+      <div className="mt-3 min-h-[22px]">{sub ? <span className="text-xs text-mute">{sub}</span> : <DeltaPill v={delta} label={deltaLabel} invert={invert} />}</div>
       {spark && <div className="mt-3"><Spark data={spark} color={color} dashed={dashed} /></div>}
     </motion.div>
   );
@@ -79,7 +74,7 @@ export function KpiCard({ label, info, value, format, unit, delta, deltaLabel, s
 
 // --- chart tooltip card ------------------------------------------------------------
 export const TooltipCard = ({ title, rows = [], children }) => (
-  <div className="min-w-[180px] max-w-[260px] rounded-lg border border-line bg-card px-3 py-2.5 text-xs text-ink shadow-tip">
+  <div className="min-w-[180px] max-w-[260px] rounded-md border border-line bg-card px-3 py-2.5 text-xs text-ink shadow-tip">
     {title && <div className="mb-1.5 font-medium">{title}</div>}
     {rows.map((r) => (
       <div key={r.label} className="flex items-center gap-2 py-0.5 text-mute">
@@ -114,16 +109,15 @@ export const Panel = ({ title, source, right, children, className, bodyClass }) 
 );
 
 export const EmptyState = ({ icon: I = Inbox, children }) => (
-  <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-sm text-mute">
-    <I size={20} className="text-mute/70" />
+  <div className="py-8 text-sm text-mute">
     <p>{children}</p>
   </div>
 );
 
 export const WhatThisMeans = ({ children }) => (
-  <div className="flex items-start gap-3 rounded-card border border-line bg-card px-5 py-3.5 text-sm">
-    <Lightbulb size={16} className="mt-0.5 shrink-0 text-evt" />
-    <p><span className="font-medium text-ink">What this means: </span><span className="text-mute">{children}</span></p>
+  <div className="border-t border-ink pt-4 pb-2">
+    <div className="mb-2 text-sm text-mute">++ What this means</div>
+    <p className="max-w-4xl text-[22px] leading-snug tracking-[-0.02em] text-ink">{children}</p>
   </div>
 );
 
@@ -141,15 +135,15 @@ export const LegendRow = ({ items }) => (
 // skeletons shaped like the real content
 export const PageSkeleton = () => (
   <div className="space-y-6" aria-busy="true" aria-label="Loading">
-    <Skeleton className="h-24 w-full rounded-card" />
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+    <Skeleton className="h-24 w-full" />
+    <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:grid-cols-4">
       {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="rounded-card border border-line bg-card p-5 space-y-3">
+        <div key={i} className="border-t border-line pt-4 space-y-3">
           <Skeleton className="h-4 w-24" /><Skeleton className="h-8 w-32" /><Skeleton className="h-4 w-28" /><Skeleton className="h-9 w-full" />
         </div>
       ))}
     </div>
-    <div className="rounded-card border border-line bg-card p-6 space-y-4"><Skeleton className="h-4 w-48" /><Skeleton className="h-72 w-full" /></div>
+    <div className="border-t border-line pt-4 space-y-4"><Skeleton className="h-4 w-48" /><Skeleton className="h-72 w-full" /></div>
   </div>
 );
 
