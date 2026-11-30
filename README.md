@@ -20,3 +20,18 @@ node scripts/build-data.mjs                           # adds events + simulated 
 
 ## Deploy
 Push to `main` of the GitHub repo `muenster-pulse`. In the repo settings set *Pages → Source* to **GitHub Actions**. The workflow in `.github/workflows/deploy.yml` builds and deploys to `https://<user>.github.io/muenster-pulse/`.
+
+## Desktop app (Windows)
+The same app as a Windows program that works fully offline (Electron).
+
+```
+npm run desktop        # build and open the desktop app
+npm run desktop:dist   # validate data, build, create installers in release/
+```
+
+`release/` then contains:
+- `Muenster-Pulse-<version>-x64-win-setup.exe`: installer (Start menu and desktop shortcut)
+- `Muenster-Pulse-<version>-portable.exe`: runs without installation, e.g. from a USB stick
+
+The installers are not code-signed, so Windows SmartScreen shows a warning on first start ("More info" > "Run anyway").
+In the desktop app the map uses stored OpenStreetMap tiles (`public/map/`) and the report is saved as PDF via File > Export.

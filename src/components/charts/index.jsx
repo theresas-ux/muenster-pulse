@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -354,11 +354,36 @@ export function MiniBars({ data, color, height = 56 }) {
 }
 
 // ---------------------------------------------------------------------------- location map
+// offline fallback: OpenStreetMap tiles stored in public/map (z16, 3x3 around the counting point)
+import TILES from '../../data/map-tiles.json';
+function StaticMap({ height }) {
+  const base = import.meta.env.BASE_URL;
+  const imgs = [];
+  for (let r = 0; r < TILES.rows; r++) for (let c = 0; c < TILES.cols; c++) imgs.push({ c, r, src: `${base}map/${TILES.z}_${TILES.x0 + c}_${TILES.y0 + r}.png` });
+  return (
+    <div className="relative overflow-hidden rounded-md border border-line bg-soft" style={{ height }} role="img" aria-label={`Map: counting point ${LOCATION.name}`}>
+      <div className="absolute" style={{ width: TILES.cols * 256, height: TILES.rows * 256, left: `calc(50% - ${TILES.px}px)`, top: `calc(50% - ${TILES.py}px)` }}>
+        {imgs.map((t) => <img key={t.src} src={t.src} alt="" width={256} height={256} className="mp-tiles absolute" style={{ left: t.c * 256, top: t.r * 256 }} />)}
+      </div>
+      <span className="absolute left-1/2 top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-ped shadow" />
+      <span className="absolute bottom-1 right-1 rounded bg-white/85 px-1.5 text-[10px] text-[#444]">© OpenStreetMap contributors · offline map</span>
+    </div>
+  );
+}
+
 export function LocationMap({ height = 220 }) {
+  // desktop app: always the stored map (works the same with and without internet)
+  const [offline, setOffline] = useState(() => typeof window !== 'undefined' && (!!window.desktop?.isDesktop || !navigator.onLine));
+  useEffect(() => {
+    const on = () => setOffline(false), off = () => setOffline(true);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+  if (offline) return <StaticMap height={height} />;
   return (
     <div className="overflow-hidden rounded-lg border border-line" style={{ height }}>
       <MapContainer center={[LOCATION.lat, LOCATION.lng]} zoom={15} scrollWheelZoom={false} attributionControl style={{ height: '100%', width: '100%' }}>
-        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" className="mp-tiles"
+        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" className="mp-tiles" eventHandlers={{ tileerror: () => setOffline(true) }}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' />
         <CircleMarker center={[LOCATION.lat, LOCATION.lng]} radius={9} pathOptions={{ color: '#fff', weight: 2, fillColor: '#0E7C86', fillOpacity: 1 }}>
           <LTooltip direction="top" offset={[0, -8]}>Counting point: {LOCATION.name}</LTooltip>

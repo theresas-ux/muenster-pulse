@@ -1,3 +1,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-export default defineConfig({ plugins: [react()], base: '/muenster-pulse/' });
+
+// Web (GitHub Pages): served under /muenster-pulse/. Desktop (Electron): loaded from disk, so relative paths.
+export default defineConfig(({ mode }) => ({
+  plugins: [react()],
+  base: mode === 'desktop' ? './' : '/muenster-pulse/',
+  build: { outDir: mode === 'desktop' ? 'dist-desktop' : 'dist' },
+}));

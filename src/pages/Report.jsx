@@ -97,7 +97,12 @@ export default function Report() {
   const dP = d('pedestrians'), dM = d('mentions');
   const ev = events.filter((e) => !(e.end < w.start || e.start > w.end));
   const top3 = [...recommendations].sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]).slice(0, 3);
-  const exportPdf = () => {
+  const exportPdf = async () => {
+    if (window.desktop?.exportPdf) {
+      const res = await window.desktop.exportPdf();
+      if (res?.ok) toast.success('Report exported', { description: res.filePath });
+      return;
+    }
     const done = () => { toast.success('Report exported', { description: 'Choose "Save as PDF" in the print dialog to keep a copy.' }); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     window.print();
