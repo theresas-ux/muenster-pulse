@@ -8,6 +8,7 @@ import './index.css';
 import Layout from './components/Layout';
 import { AppProvider } from './lib/state';
 
+const Start = lazy(() => import('./pages/Start'));
 const Overview = lazy(() => import('./pages/Overview'));
 const Channels = lazy(() => import('./pages/Channels'));
 const ChannelDetail = lazy(() => import('./pages/ChannelDetail'));
@@ -25,7 +26,8 @@ createRoot(document.getElementById('root')).render(
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Overview />} />
+          <Route index element={<Start />} />
+          <Route path="overview" element={<Overview />} />
           <Route path="channels" element={<Channels />} />
           <Route path="channels/trends" element={<TrendsDetail />} />
           <Route path="channels/:id" element={<ChannelDetail />} />

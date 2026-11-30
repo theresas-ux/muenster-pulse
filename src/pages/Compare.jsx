@@ -1,26 +1,22 @@
 import { useState } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { CalendarDays } from 'lucide-react';
 import { Panel, ChartTip, LegendRow, EmptyState, WhatThisMeans, SortTable, axisProps } from '../components/blocks';
 import { SourceBadge, Tabs, TabsList, TabsTrigger } from '../components/ui';
+import { CalendarPicker } from '../components/pickers';
 import { days, dates, weeks, byDate, aggregate, channels, events, fmt, fmtK, fmtPct, fmtDate } from '../lib/data';
 
 const evIn = (a, b) => events.filter((e) => !(e.end < a || e.start > b));
-const Sel = ({ label, value, onChange, options }) => (
-  <label className="flex items-center gap-2 text-sm text-mute">{label}
-    <select value={value} onChange={(e) => onChange(e.target.value)} className="h-9 rounded-lg border border-line bg-card px-3 text-sm text-ink">{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-  </label>
-);
+const Pick = ({ label, ...p }) => <span className="flex items-center gap-2 text-sm text-mute">{label}<CalendarPicker {...p} /></span>;
 
 export default function Compare() {
   const [mode, setMode] = useState('day');
   const [a, setA] = useState(dates.at(-8));
   const [b, setB] = useState(dates.at(-1));
-  const [wa, setWa] = useState(String(Math.max(0, weeks.length - 3)));
-  const [wb, setWb] = useState(String(Math.max(0, weeks.length - 2)));
+  const [wa, setWa] = useState(weeks[Math.max(0, weeks.length - 3)].start);
+  const [wb, setWb] = useState(weeks[Math.max(0, weeks.length - 2)].start);
   const pick = (key) => {
     if (mode === 'day') return { label: fmtDate(key, { weekday: 'short', day: 'numeric', month: 'short' }), agg: aggregate([byDate[key]]), from: key, to: key };
-    const w = weeks[+key]; return { label: w.label, agg: aggregate(w.days), from: w.start, to: w.end };
+    const w = weeks.find((x) => x.start === key) ?? weeks[0]; return { label: w.label, agg: aggregate(w.days), from: w.start, to: w.end };
   };
   const A = pick(mode === 'day' ? a : wa), B = pick(mode === 'day' ? b : wb);
   const sum = mode === 'week' ? ' (sum)' : '';
@@ -34,15 +30,13 @@ export default function Compare() {
     ['Positive sentiment share (%)', (A.agg.sentiment.pos / A.agg.mentions) * 100, (B.agg.sentiment.pos / B.agg.mentions) * 100, 1, 'sim', true],
   ].map(([k, x, y, dec, src, neutral]) => ({ k, x, y, dec, src, neutral, ch: x ? y / x - 1 : null }));
   const ped = B.agg.pedestrians / A.agg.pedestrians - 1;
-  const dayOpts = [...days].reverse().map((d) => ({ value: d.date, label: fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }));
-  const weekOpts = weeks.map((w, i) => ({ value: String(i), label: w.label }));
 
   return (
     <div className="space-y-16">
       <div className="flex flex-wrap items-center gap-4 border-y border-line py-4">
         <Tabs value={mode} onValueChange={setMode}><TabsList><TabsTrigger value="day">Two days</TabsTrigger><TabsTrigger value="week">Two weeks</TabsTrigger></TabsList></Tabs>
-        {mode === 'day' ? <><Sel label="A" value={a} onChange={setA} options={dayOpts} /><Sel label="B" value={b} onChange={setB} options={dayOpts} /></>
-          : <><Sel label="A" value={wa} onChange={setWa} options={weekOpts} /><Sel label="B" value={wb} onChange={setWb} options={weekOpts} /></>}
+        {mode === 'day' ? <><Pick label="A" mode="day" value={a} onChange={setA} ariaLabel="Choose day A" /><Pick label="B" mode="day" value={b} onChange={setB} ariaLabel="Choose day B" /></>
+          : <><Pick label="A" mode="week" value={wa} onChange={setWa} ariaLabel="Choose week A" /><Pick label="B" mode="week" value={wb} onChange={setWb} ariaLabel="Choose week B" /></>}
       </div>
       <WhatThisMeans>B had {fmt(Math.abs(ped * 100))}% {ped >= 0 ? 'more' : 'fewer'} pedestrians than A. {B.agg.rainyDays !== A.agg.rainyDays ? `Rainy days: ${A.agg.rainyDays} (A) vs. ${B.agg.rainyDays} (B).` : ''}</WhatThisMeans>
       <Panel title="Key figures">
@@ -76,7 +70,7 @@ export default function Compare() {
             return (
               <div key={k} className="mb-4 last:mb-0">
                 <div className="mb-1 text-xs font-medium text-mute">{k} · {X.label}</div>
-                {ev.length ? <ul className="space-y-1">{ev.map((e) => <li key={e.id} className="flex gap-2 text-sm"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-evt" />{e.name}</li>)}</ul> : <EmptyState icon={CalendarDays}>No events in this period.</EmptyState>}
+                {ev.length ? <ul className="space-y-1">{ev.map((e) => <li key={e.id} className="flex gap-2 text-sm"><span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-evt" />{e.name}</li>)}</ul> : <EmptyState>No events in this period.</EmptyState>}
               </div>
             );
           })}

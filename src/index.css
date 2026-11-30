@@ -43,3 +43,6 @@ body { @apply bg-page text-ink; }
 .mp-calendar .rdp-chevron { fill: rgb(var(--mute)); }
 .mp-calendar .rdp-month_caption { font-size: 14px; font-weight: 600; }
 .mp-calendar .rdp-weekday { color: rgb(var(--mute)); font-size: 11px; }
+
+.rdp-root.mp-calendar .mp-hover-week { background: rgb(var(--soft)); }
+.rdp-root.mp-calendar .rdp-week_number { color: rgb(var(--mute)); font-size: 10px; }
